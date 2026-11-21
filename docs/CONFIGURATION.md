@@ -74,6 +74,17 @@ Invalid values **fail startup** (`ValidateOrThrow`).
 | `TokenTtlMinutes` | `15` | |
 | `MaxEmailsPerHour` | `3` | Per account. |
 
+## `MindAttic:Auth:Organizations` (`AuthOrganizationOptions`, opt-in)
+
+Read only when the host calls `AddMindAtticOrganizations`; the host's configure callback runs after binding.
+
+| Key | Default | Notes |
+|---|---|---|
+| `OwnerRole` | `Owner` | The protected role: only an owner (or platform/system code passing no acting role) grants, changes or removes it, and an organization keeps at least one active holder. Empty disables the protection. |
+| `Roles` | `[]` | Roles an organization may assign. Empty accepts any well-formed role name (letters, digits, `.`, `_`, `-`, up to 64); set it to refuse typos. |
+| `MfaRequiredRoles` | `[]` | Roles that require MFA (see docs/ORGANIZATIONS.md). |
+| `MembershipClaimType` | `ma:org` | Claim type of the per-membership claim, `{organizationId:N}|{role}`. |
+
 ## Auth email — `MindAttic:Vault:Notifications:email` (optional)
 
 MindAttic.Vault `Notifications` format, shared with MindAttic.Psst. Dev: `%APPDATA%\MindAttic\Notifications\providers.json`.

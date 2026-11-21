@@ -16,8 +16,15 @@ public static class AuthModel
     /// <summary>Bumped whenever the auth EF model changes; hosts assert their migration matches.</summary>
     public const string ModelFingerprint = "auth-v2";
 
-    public static ModelBuilder ApplyMindAtticAuthConfiguration(this ModelBuilder b, string schema = DefaultSchema)
+    /// <summary>Fingerprint of the OPT-IN organization tables (<see cref="ApplyMindAtticOrganizationConfiguration"/>).</summary>
+    public const string OrganizationModelFingerprint = "auth-org-v1";
+
+    /// <param name="b">The model builder.</param>
+    /// <param name="schema">Schema for every table (default <c>auth</c>).</param>
+    /// <param name="organizations">True to also apply the opt-in organization tables (see <see cref="ApplyMindAtticOrganizationConfiguration"/>).</param>
+    public static ModelBuilder ApplyMindAtticAuthConfiguration(this ModelBuilder b, string schema = DefaultSchema, bool organizations = false)
     {
+        if (organizations) b.ApplyMindAtticOrganizationConfiguration(schema);
         b.Entity<AuthUser>(e =>
         {
             e.ToTable("AuthUsers", schema);
@@ -111,6 +118,44 @@ public static class AuthModel
             e.Property(x => x.RequestIp).HasMaxLength(45).IsRequired();
             e.Property(x => x.RequestUserAgent).HasMaxLength(512).IsRequired();
             e.HasOne<AuthUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        return b;
+    }
+
+    /// <summary>
+    /// The opt-in organization tables (organizations, memberships, organization audit). Requires the core model
+    /// (<see cref="ApplyMindAtticAuthConfiguration"/>) in the same context for the user foreign key.
+    /// </summary>
+    public static ModelBuilder ApplyMindAtticOrganizationConfiguration(this ModelBuilder b, string schema = DefaultSchema)
+    {
+        b.Entity<AuthOrganization>(e =>
+        {
+            e.ToTable("AuthOrganizations", schema);
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => x.Slug).IsUnique();
+            e.Property(x => x.Name).HasMaxLength(200).IsRequired();
+            e.Property(x => x.Slug).HasMaxLength(80).IsRequired();
+        });
+
+        b.Entity<AuthMembership>(e =>
+        {
+            e.ToTable("AuthMemberships", schema);
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.OrganizationId, x.UserId }).IsUnique();
+            e.HasIndex(x => x.UserId);
+            e.Property(x => x.Role).HasMaxLength(64).IsRequired();
+            e.HasOne<AuthOrganization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<AuthUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<AuthOrganizationAudit>(e =>
+        {
+            e.ToTable("AuthOrganizationAudit", schema);
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.OrganizationId, x.TimestampUtc });
+            e.Property(x => x.Action).HasMaxLength(40).IsRequired();
+            e.Property(x => x.Detail).HasMaxLength(256);
         });
 
         return b;

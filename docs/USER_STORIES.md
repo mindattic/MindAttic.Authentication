@@ -59,6 +59,10 @@ Dependency-ordered toward the headline goal (one hardened engine for every consu
 3. ⬜ **M.AUTH-US-F4** — Signed, deterministic NuGet pack with committed `packages.lock.json`.
 4. ⬜ **M.AUTH-US-D4** — WebAuthn/FIDO2 (additive, a future major) to close the accepted AITM residual.
 
+
+## Epic O — Organizations and invitations
+- **M.AUTH-US-O1 ⬜** As a multi-tenant app, I give users memberships in organizations with a role in each, and org admins invite people by email.
+
 ## Tickets
 > Permanent log of every change and fix — this repo's ticket system. Rows are append-only: never
 > delete or reword one; only move its Status (open → closed / wont-do) and fill in Ref. Status is
@@ -99,3 +103,5 @@ Dependency-ordered toward the headline goal (one hardened engine for every consu
 | M.AUTH-T31 | 2026-11-10 | chore | closed | Crash recovery: commit the command-catalog sync (.agent/commands/*.md) and regenerated docs/USER_STORIES.md left uncommitted by the session crash | — |
 | M.AUTH-T32 | 2026-11-10 | chore | closed | Adopt the shared docs-site pipeline: turn on GitHub Pages | — |
 | M.AUTH-T33 | 2026-11-17 | docs | closed | Update USER_STORIES.md | — |
+| M.AUTH-T34 | 2026-11-20 | feature | closed | Organizations and memberships: Organization entity, Membership (user, org, role), org-scoped claims, a role per organization, active-org switching, platform SuperAdmin; major version bump | GAD-T25 |
+| M.AUTH-T35 | 2026-11-20 | feature | open | Invitations: an org admin invites by email (single-use token, expiry, role); the invitee sets a password (and MFA when their role requires it); bulk CSV invite; resend and revoke | GAD-T25 |

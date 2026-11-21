@@ -12,6 +12,10 @@ public static class MaClaims
     public const string MustChangePassword = "ma:mcp";
     /// <summary>"1" if the user must enroll MFA before reaching protected surfaces.</summary>
     public const string MustEnrollMfa = "ma:mem";
+    /// <summary>Default type of the per-membership claim, "{organizationId:N}|{role}" (opt-in organizations; see AuthOrganizationOptions.MembershipClaimType).</summary>
+    public const string Membership = "ma:org";
+    /// <summary>"1" if any membership held requires MFA (per-role policy): such a session must carry amr=mfa or is sent to MFA setup.</summary>
+    public const string OrgMfaRequired = "ma:omfa";
 }
 
 /// <summary>Canonical roles. Apps extend with their own; never redefine these.</summary>

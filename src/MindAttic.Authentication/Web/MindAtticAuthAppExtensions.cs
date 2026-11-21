@@ -46,6 +46,9 @@ public static class MindAtticAuthAppExtensions
                 var mustEnrollMfa = mfaRequired
                     && (u.HasClaim(MaClaims.MustEnrollMfa, "1")
                         || (u.IsInRole(MaRoles.Admin) && !u.HasClaim(MaClaims.Amr, "mfa")));
+                // Per-role MFA policy of the opt-in organizations feature: a membership whose role requires MFA, held by a
+                // session that did not sign in with MFA, goes to enrollment regardless of the admin-MFA option.
+                if (u.HasClaim(MaClaims.OrgMfaRequired, "1") && !u.HasClaim(MaClaims.Amr, "mfa")) mustEnrollMfa = true;
                 if (mustEnrollMfa) { ctx.Response.Redirect("/account/mfa/setup"); return; }
                 if (u.HasClaim(MaClaims.MustChangePassword, "1")) { ctx.Response.Redirect("/account/change-password"); return; }
             }

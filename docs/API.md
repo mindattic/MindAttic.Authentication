@@ -105,9 +105,21 @@ public interface IAuthDataContext {                 // the app's DbContext imple
 public static class AuthModel {
     public const string DefaultSchema = "auth";
     public const string ModelFingerprint = "auth-v2";
-    public static ModelBuilder ApplyMindAtticAuthConfiguration(this ModelBuilder b, string schema = DefaultSchema);
+    public const string OrganizationModelFingerprint = "auth-org-v1";
+    public static ModelBuilder ApplyMindAtticAuthConfiguration(this ModelBuilder b, string schema = DefaultSchema, bool organizations = false);
+    public static ModelBuilder ApplyMindAtticOrganizationConfiguration(this ModelBuilder b, string schema = DefaultSchema);   // opt-in
+}
+public interface IOrganizationDataContext : IAuthDataContext {   // opt-in (docs/ORGANIZATIONS.md)
+    DbSet<AuthOrganization> AuthOrganizations { get; }
+    DbSet<AuthMembership> AuthMemberships { get; }
+    DbSet<AuthOrganizationAudit> AuthOrganizationAudit { get; }
 }
 ```
+
+Opt-in organizations (8.0.0): `AddMindAtticOrganizations<TContext>(config, configure?)` registers `IOrganizationService`
+(create organization, add / set role / remove / restore member, `MembershipsOfAsync`, `MembersAsync`) and
+`OrganizationClaimsAugmentor` (one membership claim per active membership, `{organizationId:N}|{role}`, plus `ma:omfa` when a held role requires
+MFA). Options: `AuthOrganizationOptions` (`OwnerRole`, `Roles`, `MfaRequiredRoles`, `MembershipClaimType`). Details: [ORGANIZATIONS.md](ORGANIZATIONS.md).
 
 ## 7. Services — `MindAttic.Authentication.Services`
 
