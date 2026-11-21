@@ -18,6 +18,7 @@ public sealed class TestOrgDbContext(DbContextOptions<TestOrgDbContext> options)
     public DbSet<AuthPasswordResetToken> AuthPasswordResetTokens => Set<AuthPasswordResetToken>();
     public DbSet<AuthOrganization> AuthOrganizations => Set<AuthOrganization>();
     public DbSet<AuthMembership> AuthMemberships => Set<AuthMembership>();
+    public DbSet<AuthInvitation> AuthInvitations => Set<AuthInvitation>();
     public DbSet<AuthOrganizationAudit> AuthOrganizationAudit => Set<AuthOrganizationAudit>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>

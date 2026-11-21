@@ -12,5 +12,6 @@ public interface IOrganizationDataContext : IAuthDataContext
 {
     DbSet<AuthOrganization> AuthOrganizations { get; }
     DbSet<AuthMembership> AuthMemberships { get; }
+    DbSet<AuthInvitation> AuthInvitations { get; }
     DbSet<AuthOrganizationAudit> AuthOrganizationAudit { get; }
 }

@@ -1,0 +1,82 @@
+@namespace MindAttic.Authentication.Components
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Components.Forms
+@using MindAttic.Authentication.Services
+@inject IInvitationService Invitations
+@inject AuthenticationStateProvider AuthState
+
+@* Accepts an organization invitation from its emailed token (opt-in organizations, M.AUTH-T35). Static-SSR forms that post to
+   /_ma-auth/invite/accept (a new account: the invitee sets a password) or /_ma-auth/invite/accept-existing (an existing account
+   signed in with the invited address). No auto-login: the invitee signs in fresh, which also leads into MFA enrollment when the
+   role requires it. An unknown, used, revoked or expired link all look the same. *@
+<div class="ma-auth ma-auth-invite">
+    @if (_error)
+    {
+        <p class="ma-auth-error" role="alert">This invitation is invalid or has expired, or the details were rejected.</p>
+    }
+    @if (_preview is null)
+    {
+        @if (!_error)
+        {
+            <p class="ma-auth-error" role="alert">This invitation is invalid or has expired.</p>
+        }
+    }
+    else if (_preview.AccountExists)
+    {
+        <p class="ma-auth-note">You have been invited to join <strong>@_preview.OrganizationName</strong> as @_preview.Role.</p>
+        @if (_signedIn)
+        {
+            <form method="post" action="/_ma-auth/invite/accept-existing">
+                <AntiforgeryToken />
+                <input type="hidden" name="token" value="@Token" />
+                <p class="ma-auth-note">An account already exists for @_preview.Email. Accepting adds the organization to the account you are signed in with, then asks you to sign in again.</p>
+                <button type="submit" class="ma-auth-submit">Join @_preview.OrganizationName</button>
+            </form>
+        }
+        else
+        {
+            <p class="ma-auth-note">An account already exists for @_preview.Email. <a href="@SignInHref">Sign in</a> to accept.</p>
+        }
+    }
+    else
+    {
+        <form method="post" action="/_ma-auth/invite/accept">
+            <AntiforgeryToken />
+            <input type="hidden" name="token" value="@Token" />
+            <p class="ma-auth-note">You have been invited to join <strong>@_preview.OrganizationName</strong> as @_preview.Role. Choose a password to create your account for @_preview.Email.</p>
+            @if (_preview.MfaRequired)
+            {
+                <p class="ma-auth-note">This role requires two-factor authentication: you will set it up the first time you sign in.</p>
+            }
+            <label class="ma-auth-field">
+                <span>User name (optional; defaults to your email address)</span>
+                <input name="userName" autocomplete="username" autocapitalize="none" spellcheck="false" />
+            </label>
+            <label class="ma-auth-field">
+                <span>New password</span>
+                <input name="newPassword" type="password" autocomplete="new-password" minlength="12" required />
+            </label>
+            <button type="submit" class="ma-auth-submit">Create account</button>
+        </form>
+    }
+</div>
+
+@code {
+    [Parameter] public string? Token { get; set; }
+    [Parameter] public bool Error { get; set; }
+    /// <summary>The accept page's own path, for the sign-in return link (default <c>/account/accept-invite</c>).</summary>
+    [Parameter] public string AcceptPath { get; set; } = "/account/accept-invite";
+
+    private InvitationPreview? _preview;
+    private bool _signedIn;
+    private bool _error;
+
+    private string SignInHref => $"/login?returnUrl={Uri.EscapeDataString($"{AcceptPath}?token={Uri.EscapeDataString(Token ?? "")}")}";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _error = Error;
+        _preview = string.IsNullOrWhiteSpace(Token) ? null : await Invitations.PreviewAsync(Token);
+        _signedIn = (await AuthState.GetAuthenticationStateAsync()).User.Identity?.IsAuthenticated == true;
+    }
+}

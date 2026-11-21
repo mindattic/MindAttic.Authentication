@@ -103,5 +103,5 @@ Dependency-ordered toward the headline goal (one hardened engine for every consu
 | M.AUTH-T31 | 2026-11-10 | chore | closed | Crash recovery: commit the command-catalog sync (.agent/commands/*.md) and regenerated docs/USER_STORIES.md left uncommitted by the session crash | — |
 | M.AUTH-T32 | 2026-11-10 | chore | closed | Adopt the shared docs-site pipeline: turn on GitHub Pages | — |
 | M.AUTH-T33 | 2026-11-17 | docs | closed | Update USER_STORIES.md | — |
-| M.AUTH-T34 | 2026-11-20 | feature | closed | Organizations and memberships: Organization entity, Membership (user, org, role), org-scoped claims, a role per organization, active-org switching, platform SuperAdmin; major version bump | GAD-T25 |
+| M.AUTH-T34 | 2026-11-20 | feature | closed | Organizations and memberships: Organization entity, Membership (user, org, role), org-scoped claims, a role per organization, active-org switching, platform SuperAdmin; major version bump | M.AUTH-US-O1, GAD-T25, d352e6e |
 | M.AUTH-T35 | 2026-11-20 | feature | open | Invitations: an org admin invites by email (single-use token, expiry, role); the invitee sets a password (and MFA when their role requires it); bulk CSV invite; resend and revoke | GAD-T25 |

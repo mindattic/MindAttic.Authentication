@@ -85,6 +85,19 @@ Read only when the host calls `AddMindAtticOrganizations`; the host's configure 
 | `MfaRequiredRoles` | `[]` | Roles that require MFA (see docs/ORGANIZATIONS.md). |
 | `MembershipClaimType` | `ma:org` | Claim type of the per-membership claim, `{organizationId:N}|{role}`. |
 
+## `MindAttic:Auth:Organizations:Invitations` (`AuthInvitationOptions`, opt-in)
+
+| Key | Default | Notes |
+|---|---|---|
+| `PublicBaseUrl` | `""` | Absolute origin for invitation links; empty falls back to `Reset:PublicBaseUrl`; invitations are refused without an absolute URL. |
+| `AcceptPath` | `/account/accept-invite` | Page that renders `MaAcceptInvitation`; token appended as `?token=`. |
+| `TtlHours` | `72` | Link lifetime from each send. |
+| `MaxSendsPerInvitation` | `5` | First send plus resends. |
+| `MinResendIntervalSeconds` | `60` | |
+| `MaxInvitationsPerOrganizationPerHour` | `500` | |
+| `MaxBulkRows` | `200` | Per CSV upload. |
+| `AccountRole` | `User` | Library role of accounts created by accepting. |
+
 ## Auth email — `MindAttic:Vault:Notifications:email` (optional)
 
 MindAttic.Vault `Notifications` format, shared with MindAttic.Psst. Dev: `%APPDATA%\MindAttic\Notifications\providers.json`.

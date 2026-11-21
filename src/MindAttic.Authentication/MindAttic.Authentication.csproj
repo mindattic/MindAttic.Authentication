@@ -9,8 +9,10 @@
          MindAttic Vault tab (LAMP); adds the MindAttic.Vault 7 dependency for the settings attributes.
          8.0.0: opt-in organizations and memberships (M.AUTH-T34): IOrganizationService, IOrganizationDataContext,
          AddMindAtticOrganizations, membership claims at sign-in, per-role MFA; ApplyMindAtticAuthConfiguration gains
-         an `organizations` flag. Apps that do not call AddMindAtticOrganizations are unaffected. -->
-    <Version>8.0.0</Version>
+         an `organizations` flag. Apps that do not call AddMindAtticOrganizations are unaffected.
+         9.0.0: email invitations (M.AUTH-T35): IInvitationService, AuthInvitation, MaAcceptInvitation, /_ma-auth/invite/*,
+         IAuthEmailSender.SendInvitationAsync (default interface method). -->
+    <Version>9.0.0</Version>
     <RootNamespace>MindAttic.Authentication</RootNamespace>
     <!-- Maximally-secure, Vault-backed authentication for the MindAttic ecosystem.
          OWASP ASVS L2/L3 · NIST SP 800-63B AAL2. -->

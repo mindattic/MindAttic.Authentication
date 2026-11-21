@@ -28,6 +28,15 @@ public sealed class AuthOrganizationOptions
     /// <summary>Claim type that carries one claim per active membership, <c>{organizationId:N}|{role}</c>. Hosts that already read their own claim type set it here.</summary>
     public string MembershipClaimType { get; set; } = MaClaims.Membership;
 
+    /// <summary>Null when <paramref name="role"/> is acceptable; otherwise why not. Fail-closed: malformed or (when <see cref="Roles"/> is set) unknown roles are refused.</summary>
+    public string? ValidateRole(string? role)
+    {
+        if (string.IsNullOrEmpty(role) || role.Length > 64 || !role.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-'))
+            return "Roles use letters, digits, '.', '_' and '-' (up to 64 characters).";
+        if (Roles.Length > 0 && !Roles.Contains(role, StringComparer.Ordinal)) return $"'{role}' is not a role.";
+        return null;
+    }
+
     public bool RequiresMfa(string role) => MfaRequiredRoles.Contains(role, StringComparer.Ordinal);
 
     public bool IsOwnerRole(string? role) => !string.IsNullOrEmpty(OwnerRole) && string.Equals(role, OwnerRole, StringComparison.Ordinal);

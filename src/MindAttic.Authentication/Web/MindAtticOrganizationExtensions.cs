@@ -32,6 +32,14 @@ public static class MindAtticOrganizationExtensions
 
         services.AddScoped<IOrganizationDataContext>(sp => sp.GetRequiredService<TContext>());
         services.AddScoped<IOrganizationService, OrganizationService>();
+
+        // Email invitations (M.AUTH-T35); need the secrets, hasher, policy and email sender AddMindAtticAuthentication registered.
+        services.AddOptions<AuthInvitationOptions>()
+            .Bind(config.GetSection($"{settingsSection}:{AuthOrganizationOptions.SectionName}:Invitations"))
+            .Validate(o => o.TtlHours is > 0 and <= 24 * 30 && o.MaxSendsPerInvitation > 0 && o.MaxBulkRows > 0
+                           && o.AcceptPath.StartsWith('/') && !o.AcceptPath.StartsWith("//"),
+                "Invalid AuthInvitationOptions").ValidateOnStart();
+        services.AddScoped<IInvitationService, InvitationService>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IMaClaimsAugmentor, OrganizationClaimsAugmentor>());
         return services;
     }

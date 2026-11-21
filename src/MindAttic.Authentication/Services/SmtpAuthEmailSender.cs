@@ -96,6 +96,22 @@ public sealed class SmtpAuthEmailSender : BackgroundService, IAuthEmailSender
         return Task.CompletedTask;
     }
 
+    public Task SendInvitationAsync(string toEmail, string inviteLink, string organizationName, DateTime expiresUtc, CancellationToken ct = default)
+    {
+        if (!Uri.TryCreate(inviteLink, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
+        {
+            _logger.LogError("Auth email (invitation) not sent: the invitation link is not an absolute http(s) URL. " +
+                             "Set MindAttic:Auth:Organizations:Invitations:PublicBaseUrl (or Reset:PublicBaseUrl).");
+            return Task.CompletedTask;
+        }
+        var body =
+            $"You have been invited to join {organizationName} on {_appName}.\n\n" +
+            $"Accept the invitation and set your password here (the link works once and expires {expiresUtc:yyyy-MM-dd HH:mm} UTC):\n{inviteLink}\n\n" +
+            "If you did not expect this invitation, ignore this email; nothing happens until the link is used.\n";
+        Enqueue(toEmail, $"{_appName}: you are invited to {organizationName}", body, "invitation");
+        return Task.CompletedTask;
+    }
+
     public Task SendSecurityAlertAsync(string toEmail, string subject, string body, CancellationToken ct = default)
     {
         Enqueue(toEmail, $"{_appName}: {subject}", body, "security-alert");

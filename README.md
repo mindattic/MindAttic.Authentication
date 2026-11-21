@@ -2,7 +2,7 @@
 
 Shared authentication for MindAttic's ASP.NET Core apps as one Razor Class Library: Argon2id passwords, TOTP MFA, secure reset and audit logging, built to OWASP ASVS L2 and NIST SP 800-63B AAL2.
 
-![C#](https://img.shields.io/badge/language-C%23-239120) ![.NET](https://img.shields.io/badge/.NET-10-512BD4) ![Razor Class Library](https://img.shields.io/badge/package-Razor%20Class%20Library-5C2D91) ![Version](https://img.shields.io/badge/version-8.0.0-blue) ![Tests](https://img.shields.io/badge/tests-224%20passing-brightgreen) ![Argon2id](https://img.shields.io/badge/hashing-Argon2id-555555)
+![C#](https://img.shields.io/badge/language-C%23-239120) ![.NET](https://img.shields.io/badge/.NET-10-512BD4) ![Razor Class Library](https://img.shields.io/badge/package-Razor%20Class%20Library-5C2D91) ![Version](https://img.shields.io/badge/version-9.0.0-blue) ![Tests](https://img.shields.io/badge/tests-224%20passing-brightgreen) ![Argon2id](https://img.shields.io/badge/hashing-Argon2id-555555)
 
 ```text
                        consuming app (Ideas / Prose / Tutor / IdiotProof)
@@ -91,6 +91,7 @@ Apps that serve several customers can give users **memberships** in **organizati
 - `IOrganizationService`: create an organization, add / remove / restore a member, set a role, list a user's memberships and an organization's members. Every change writes an `AuthOrganizationAudit` row in the same save.
 - Owner protection (only an owner grants, changes or removes the owner role; at least one active owner stays) and sign-out of the affected user's sessions on a role change or removal.
 - Memberships are stamped on the sign-in cookie, one `ma:org` claim per membership (`{organizationId:N}|{role}`; the claim type is configurable).
+- Email invitations (`IInvitationService`, `MaAcceptInvitation`): single-use hashed expiring tokens, resend and revoke, bulk CSV, enumeration-safe, the invitee sets a password and enrolls MFA when the role requires it. See [docs/ORGANIZATIONS.md](docs/ORGANIZATIONS.md).
 - Per-role MFA: roles listed in `MfaRequiredRoles` flag the user to enroll an authenticator, and a session holding such a membership without an MFA sign-in is sent to MFA setup.
 
 ### Packaging
@@ -104,7 +105,7 @@ Apps that serve several customers can give users **memberships** in **organizati
 Reference the package (consumers pin an exact whole-number version):
 
 ```xml
-<PackageReference Include="MindAttic.Authentication" Version="8.0.0" />
+<PackageReference Include="MindAttic.Authentication" Version="9.0.0" />
 ```
 
 Wire it up in `Program.cs`:
@@ -200,7 +201,7 @@ Every POST validates antiforgery; login, MFA and reset paths run behind a unifor
 
 ### Razor components
 
-All are presentation-only static-SSR forms with an antiforgery token, and none calls `SignInAsync`: `MaLogin`, `MaLogout`, `MaChangePassword`, `MaMfaChallenge`, `MaMfaSetup` (interactive: enrollment plus one-time recovery-code display), `MaForgotPassword`, `MaResetPassword`.
+All are presentation-only static-SSR forms with an antiforgery token, and none calls `SignInAsync`: `MaLogin`, `MaLogout`, `MaChangePassword`, `MaMfaChallenge`, `MaMfaSetup` (interactive: enrollment plus one-time recovery-code display), `MaForgotPassword`, `MaResetPassword`, and (opt-in organizations) `MaAcceptInvitation`.
 
 ### Data seam
 
@@ -270,7 +271,7 @@ A release is not done until every subscriber's `PackageReference` is bumped and 
 
 ## Versioning
 
-Whole-number, major-only: `1.0.0`, then `2.0.0`, then `3.0.0`, and so on; minor and patch are always `0`. The current `<Version>` in the csproj is `8.0.0`. Consumers exact-pin. Crypto agility (Argon2 cost, pepper rotation) is in-band through configuration and `NeedsRehash`, not a version bump. Full policy: [docs/VERSIONING.md](docs/VERSIONING.md).
+Whole-number, major-only: `1.0.0`, then `2.0.0`, then `3.0.0`, and so on; minor and patch are always `0`. The current `<Version>` in the csproj is `9.0.0`. Consumers exact-pin. Crypto agility (Argon2 cost, pepper rotation) is in-band through configuration and `NeedsRehash`, not a version bump. Full policy: [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ## Status
 

@@ -119,7 +119,7 @@ public interface IOrganizationDataContext : IAuthDataContext {   // opt-in (docs
 Opt-in organizations (8.0.0): `AddMindAtticOrganizations<TContext>(config, configure?)` registers `IOrganizationService`
 (create organization, add / set role / remove / restore member, `MembershipsOfAsync`, `MembersAsync`) and
 `OrganizationClaimsAugmentor` (one membership claim per active membership, `{organizationId:N}|{role}`, plus `ma:omfa` when a held role requires
-MFA). Options: `AuthOrganizationOptions` (`OwnerRole`, `Roles`, `MfaRequiredRoles`, `MembershipClaimType`). Details: [ORGANIZATIONS.md](ORGANIZATIONS.md).
+MFA). Invitations (9.0.0): `IInvitationService` (`InviteAsync`, `InviteBulkCsvAsync`, `ResendAsync`, `RevokeAsync`, `ListAsync`, `PreviewAsync`, `AcceptAsync`, `AcceptExistingAsync`), `AuthInvitationOptions`, `IAuthEmailSender.SendInvitationAsync`, component `MaAcceptInvitation`, endpoints `/_ma-auth/invite/accept` and `/accept-existing`; `DbSet<AuthInvitation> AuthInvitations` joins `IOrganizationDataContext`. Options: `AuthOrganizationOptions` (`OwnerRole`, `Roles`, `MfaRequiredRoles`, `MembershipClaimType`). Details: [ORGANIZATIONS.md](ORGANIZATIONS.md).
 
 ## 7. Services — `MindAttic.Authentication.Services`
 

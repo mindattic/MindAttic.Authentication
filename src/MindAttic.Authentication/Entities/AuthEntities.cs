@@ -12,7 +12,7 @@ public enum AuthEventType : byte
 {
     Login = 0, Register = 1, PasswordReset = 2, MfaChallenge = 3, ChangePassword = 4,
     MfaEnroll = 5, RecoveryUsed = 6, RecoveryRegen = 7, MfaDisabled = 8,
-    MfaOperatorReset = 9, HibpOnlineSkipped = 10, Logout = 11,
+    MfaOperatorReset = 9, HibpOnlineSkipped = 10, Logout = 11, Invitation = 12,
 }
 
 public enum AuthOutcome : byte { Success = 0, Failure = 1, Throttled = 2, StepUpRequired = 3 }

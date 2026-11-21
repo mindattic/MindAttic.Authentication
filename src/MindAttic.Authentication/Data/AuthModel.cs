@@ -17,7 +17,7 @@ public static class AuthModel
     public const string ModelFingerprint = "auth-v2";
 
     /// <summary>Fingerprint of the OPT-IN organization tables (<see cref="ApplyMindAtticOrganizationConfiguration"/>).</summary>
-    public const string OrganizationModelFingerprint = "auth-org-v1";
+    public const string OrganizationModelFingerprint = "auth-org-v2";
 
     /// <param name="b">The model builder.</param>
     /// <param name="schema">Schema for every table (default <c>auth</c>).</param>
@@ -124,7 +124,7 @@ public static class AuthModel
     }
 
     /// <summary>
-    /// The opt-in organization tables (organizations, memberships, organization audit). Requires the core model
+    /// The opt-in organization tables (organizations, memberships, invitations, organization audit). Requires the core model
     /// (<see cref="ApplyMindAtticAuthConfiguration"/>) in the same context for the user foreign key.
     /// </summary>
     public static ModelBuilder ApplyMindAtticOrganizationConfiguration(this ModelBuilder b, string schema = DefaultSchema)
@@ -147,6 +147,19 @@ public static class AuthModel
             e.Property(x => x.Role).HasMaxLength(64).IsRequired();
             e.HasOne<AuthOrganization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<AuthUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<AuthInvitation>(e =>
+        {
+            e.ToTable("AuthInvitations", schema);
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => x.TokenHash).IsUnique();
+            e.HasIndex(x => new { x.OrganizationId, x.NormalizedEmail });
+            e.Property(x => x.Email).HasMaxLength(256).IsRequired();
+            e.Property(x => x.NormalizedEmail).HasMaxLength(256).IsRequired();
+            e.Property(x => x.Role).HasMaxLength(64).IsRequired();
+            e.Property(x => x.TokenHash).HasMaxLength(64).IsFixedLength().IsRequired();
+            e.HasOne<AuthOrganization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
         });
 
         b.Entity<AuthOrganizationAudit>(e =>

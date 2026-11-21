@@ -204,12 +204,7 @@ public sealed partial class OrganizationService(
     // ---- invariants -------------------------------------------------------------------------------------------
 
     /// <summary>Null when <paramref name="role"/> is acceptable; otherwise why not. Fail-closed: malformed or (when a list is configured) unknown roles are refused.</summary>
-    internal string? ValidateRole(string? role)
-    {
-        if (string.IsNullOrEmpty(role) || !RoleName().IsMatch(role)) return "Roles use letters, digits, '.', '_' and '-' (up to 64 characters).";
-        if (_o.Roles.Length > 0 && !_o.Roles.Contains(role, StringComparer.Ordinal)) return $"'{role}' is not a role.";
-        return null;
-    }
+    internal string? ValidateRole(string? role) => _o.ValidateRole(role);
 
     private bool ActsAsOwner(string? actingRole) => actingRole is null || _o.IsOwnerRole(actingRole);
 
@@ -241,7 +236,4 @@ public sealed partial class OrganizationService(
 
     [GeneratedRegex("[^a-z0-9]+")]
     private static partial Regex SlugChars();
-
-    [GeneratedRegex("^[A-Za-z0-9._-]{1,64}$")]
-    private static partial Regex RoleName();
 }

@@ -33,6 +33,9 @@ public static class AuthEndpoints
         group.MapPost("/change-password", ChangePasswordAsync).RequireAuthorization();
         group.MapPost("/reset/request", ResetRequestAsync);
         group.MapPost("/reset/confirm", ResetConfirmAsync);
+        // Opt-in organizations (M.AUTH-T35): the invitee sets a password, or an existing account takes the invitation.
+        group.MapPost("/invite/accept", InviteAcceptAsync);
+        group.MapPost("/invite/accept-existing", InviteAcceptExistingAsync).RequireAuthorization();
         return endpoints;
     }
 
@@ -170,6 +173,41 @@ public static class AuthEndpoints
         return Results.Redirect(result.Ok
             ? "/login?reset=ok"
             : $"{resetOptions.Value.ResetPath}?error=1&token={Uri.EscapeDataString(token)}");   // back to the host's reset page
+    }
+
+    private static async Task<IResult> InviteAcceptAsync(
+        HttpContext http, IAntiforgery antiforgery, IOptions<AuthInvitationOptions> inviteOptions, MaSvc.IInvitationService? invitations = null)
+    {
+        var start = Stopwatch.GetTimestamp();
+        if (invitations is null) return Results.NotFound();
+        if (!await ValidateAntiforgeryAsync(http, antiforgery)) return Results.BadRequest();
+        var form = await http.Request.ReadFormAsync(http.RequestAborted);
+        var token = form["token"].ToString();
+        var (ip, ua) = ClientInfo(http);
+        var result = await invitations.AcceptAsync(token, form["userName"].ToString(), form["newPassword"].ToString(), ip, ua, http.RequestAborted);
+        await TimingFloor.EnforceAsync(start);          // uniform timing: a bad, used or expired link looks the same
+        // No auto-login (like reset): the invitee signs in fresh, which also routes them through MFA enrollment when their role requires it.
+        return Results.Redirect(result.Ok
+            ? "/login?invite=ok"
+            : $"{inviteOptions.Value.AcceptPath}?error=1&token={Uri.EscapeDataString(token)}");
+    }
+
+    private static async Task<IResult> InviteAcceptExistingAsync(
+        HttpContext http, IAntiforgery antiforgery, IOptions<AuthInvitationOptions> inviteOptions, MaSvc.IInvitationService? invitations = null)
+    {
+        var start = Stopwatch.GetTimestamp();
+        if (invitations is null) return Results.NotFound();
+        if (!await ValidateAntiforgeryAsync(http, antiforgery)) return Results.BadRequest();
+        if (!Guid.TryParse(http.User.FindFirst(MaClaims.UserId)?.Value, out var uid)) return Results.Redirect("/login");
+        var form = await http.Request.ReadFormAsync(http.RequestAborted);
+        var token = form["token"].ToString();
+        var (ip, ua) = ClientInfo(http);
+        var result = await invitations.AcceptExistingAsync(token, uid, ip, ua, http.RequestAborted);
+        await TimingFloor.EnforceAsync(start);
+        if (!result.Ok) return Results.Redirect($"{inviteOptions.Value.AcceptPath}?error=1&token={Uri.EscapeDataString(token)}");
+        // The membership claim is baked at sign-in and the account's stamp was rotated: end this session and sign in again.
+        await http.SignOutAsync(MaSchemes.Cookie);
+        return Results.Redirect("/login?invite=ok");
     }
 
     private static async Task<bool> ValidateAntiforgeryAsync(HttpContext http, IAntiforgery antiforgery)
