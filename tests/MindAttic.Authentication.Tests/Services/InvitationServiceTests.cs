@@ -179,14 +179,14 @@ public sealed class InvitationServiceTests
     [Test]
     public async Task BulkCsv_ParsesHeaderRoleDefaults_Duplicates_AndCap()
     {
-        var f = await New(o => o.MaxBulkRows = 4);
+        var f = await New(o => o.MaxBulkRows = 5);
         var csv = "email,role\r\na@example.com\r\nb@example.com,Admin\r\n# comment\r\n\r\n\"c@example.com\", Student\r\nA@example.com\r\nbad\r\n";
         var r = await f.Svc.InviteBulkCsvAsync(f.Org, csv, "Student");
         Assert.That(r.Rows.Select(x => x.Ok), Is.EqualTo(new[] { true, true, true, false, false }));
         Assert.That(f.Db.AuthInvitations.Single(i => i.NormalizedEmail == "B@EXAMPLE.COM").Role, Is.EqualTo("Admin"));
         Assert.That(f.Db.AuthInvitations.Single(i => i.NormalizedEmail == "A@EXAMPLE.COM").Role, Is.EqualTo("Student"));
 
-        var tooMany = await f.Svc.InviteBulkCsvAsync(f.Org, "a1@x.co\nb1@x.co\nc1@x.co\nd1@x.co\ne1@x.co", "Student");
+        var tooMany = await f.Svc.InviteBulkCsvAsync(f.Org, "a1@x.co\nb1@x.co\nc1@x.co\nd1@x.co\ne1@x.co\nf1@x.co", "Student");
         Assert.That(tooMany.Invited, Is.Zero);
     }
 }
