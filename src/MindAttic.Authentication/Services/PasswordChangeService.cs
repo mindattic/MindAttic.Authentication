@@ -22,15 +22,26 @@ public sealed class PasswordChangeService(
     IPasswordPolicy policy,
     IAuthAuditWriter audit,
     TimeProvider clock,
-    IAuthSecurityAlerts? alerts = null) : IPasswordChangeService
+    IAuthSecurityAlerts? alerts = null,
+    IAccountLockoutService? lockout = null) : IPasswordChangeService
 {
     public async Task<PasswordChangeResult> ChangeAsync(Guid userId, string currentPassword, string newPassword, CancellationToken ct = default)
     {
         var user = await users.FindByIdAsync(userId, ct);
         if (user is null || !user.IsActive) return new(false, "Password change failed.");
 
+        // The current-password check is a password oracle for a hijacked session: same persistent back-off as login.
+        if (lockout is not null && !(await lockout.CheckAsync(ThrottleScope.Account, user.UserName, ct)).Allowed)
+        {
+            hasher.VerifyDecoy(currentPassword ?? "");   // uniform cost
+            await audit.WriteAsync(new AuthAuditEntry(AuthEventType.ChangePassword, AuthOutcome.Throttled, AuthReasonCode.Locked,
+                user.Id, user.UserName), ct);
+            return new(false, "Too many attempts. Try again later.");
+        }
+
         if (!hasher.Verify(currentPassword, user.PasswordHash, user.PasswordPepperKeyId, user.LegacyHashScheme).Succeeded)
         {
+            if (lockout is not null) await lockout.RecordFailureAsync(ThrottleScope.Account, user.UserName, ct);
             await audit.WriteAsync(new AuthAuditEntry(AuthEventType.ChangePassword, AuthOutcome.Failure, AuthReasonCode.BadPassword,
                 user.Id, user.UserName), ct);
             return new(false, "Your current password is incorrect.");
