@@ -91,9 +91,13 @@ public sealed class AuthenticationService(
             return LoginResult.Failed;
         }
 
-        // Success on the password factor.
-        await lockout.ResetAsync(ThrottleScope.Account, userName, ct);
-        await lockout.ResetAsync(ThrottleScope.Ip, sourceIp, ct);
+        // Success on the password factor. With MFA still to come, the counters must survive: resetting here would let
+        // someone holding the password re-login and get a fresh budget of MFA guesses each time (ConfirmMfaAsync resets on full success).
+        if (!user!.MfaEnabled)
+        {
+            await lockout.ResetAsync(ThrottleScope.Account, userName, ct);
+            await lockout.ResetAsync(ThrottleScope.Ip, sourceIp, ct);
+        }
         if (needsRehash)
         {
             var rehashed = hasher.Hash(password);
