@@ -185,7 +185,7 @@ public sealed class AuthenticationService(
             .ToListAsync(ct);
         foreach (var rc in candidates)
         {
-            if (hasher.Verify(code.Trim(), rc.CodeHash, rc.CodePepperKeyId, null).Succeeded)
+            if (hasher.Verify(code.Trim().ToLowerInvariant(), rc.CodeHash, rc.CodePepperKeyId, null).Succeeded)
                 return await MarkRecoveryCodeUsedAsync(rc, clock.GetUtcNow().UtcDateTime, ct);
         }
         return false;
