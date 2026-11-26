@@ -292,6 +292,10 @@ public sealed class InvitationService(
         if (user is null || user.NormalizedEmail != inv.NormalizedEmail) return await FailAsync(signedInUserId, sourceIp, userAgent, ct);
 
         var now = clock.GetUtcNow().UtcDateTime;
+        // An invitation never changes an active owner's role (owner protection and the last-owner rule live in OrganizationService).
+        var current = await db.AuthMemberships.AsNoTracking().FirstOrDefaultAsync(m => m.OrganizationId == inv.OrganizationId && m.UserId == user.Id, ct);
+        if (current is { IsActive: true } && _org.IsOwnerRole(current.Role) && !string.Equals(current.Role, inv.Role, StringComparison.Ordinal))
+            return await FailAsync(signedInUserId, sourceIp, userAgent, ct);
         if (!await ClaimAsync(inv.Id, user.Id, now, ct)) return await FailAsync(signedInUserId, sourceIp, userAgent, ct);
         try
         {
