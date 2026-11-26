@@ -22,4 +22,12 @@ public sealed class AuthPolicyOptions
 
     /// <summary>Named HttpClient used for HIBP.</summary>
     public const string HibpHttpClient = "MindAttic.Auth.Hibp";
+
+    /// <summary>Startup validation, fail-closed: the policy may not be looser than the hasher's 12-character floor.</summary>
+    public void ValidateOrThrow()
+    {
+        if (MinLength < 12) throw new InvalidOperationException($"Policy MinLength {MinLength} must be ≥ 12 (the hasher refuses shorter passwords).");
+        if (MaxLength < MinLength) throw new InvalidOperationException("Policy MaxLength must be ≥ MinLength.");
+        if (HistoryDepth < 0) throw new InvalidOperationException("Policy HistoryDepth must not be negative.");
+    }
 }

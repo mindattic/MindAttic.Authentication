@@ -60,10 +60,14 @@ public static class MindAtticAuthExtensions
         var section = o.SettingsSection;
         services.AddOptions<AuthCryptoOptions>().Bind(config.GetSection($"{section}:Crypto"))
             .Validate(c => { c.ValidateOrThrow(); return true; }, "Invalid AuthCryptoOptions").ValidateOnStart();
-        services.AddOptions<AuthPolicyOptions>().Bind(config.GetSection($"{section}:Policy"));
-        services.AddOptions<MfaOptions>().Bind(config.GetSection($"{section}:Mfa"));
-        services.AddOptions<AuthSessionOptions>().Bind(config.GetSection($"{section}:Session"));
-        services.AddOptions<AuthResetOptions>().Bind(config.GetSection($"{section}:Reset"));
+        services.AddOptions<AuthPolicyOptions>().Bind(config.GetSection($"{section}:Policy"))
+            .Validate(c => { c.ValidateOrThrow(); return true; }, "Invalid AuthPolicyOptions").ValidateOnStart();
+        services.AddOptions<MfaOptions>().Bind(config.GetSection($"{section}:Mfa"))
+            .Validate(c => { c.ValidateOrThrow(); return true; }, "Invalid MfaOptions").ValidateOnStart();
+        services.AddOptions<AuthSessionOptions>().Bind(config.GetSection($"{section}:Session"))
+            .Validate(c => { c.ValidateOrThrow(); return true; }, "Invalid AuthSessionOptions").ValidateOnStart();
+        services.AddOptions<AuthResetOptions>().Bind(config.GetSection($"{section}:Reset"))
+            .Validate(c => { c.ValidateOrThrow(); return true; }, "Invalid AuthResetOptions").ValidateOnStart();
         var session = config.GetSection($"{section}:Session").Get<AuthSessionOptions>() ?? new AuthSessionOptions();
         var mfaOptions = config.GetSection($"{section}:Mfa").Get<MfaOptions>() ?? new MfaOptions();
         var policyOptions = config.GetSection($"{section}:Policy").Get<AuthPolicyOptions>() ?? new AuthPolicyOptions();

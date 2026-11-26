@@ -11,4 +11,12 @@ public sealed class AuthSessionOptions
     public TimeSpan IdleTimeout { get; set; } = TimeSpan.FromMinutes(30);
     /// <summary>Stamp + circuit revalidation cadence (revoked-admin window upper bound).</summary>
     public TimeSpan RevalidationInterval { get; set; } = TimeSpan.FromMinutes(1);
+
+    /// <summary>Startup validation, fail-closed: a non-positive lifetime would issue instantly-expired or never-revalidated sessions.</summary>
+    public void ValidateOrThrow()
+    {
+        if (AbsoluteTimeout <= TimeSpan.Zero) throw new InvalidOperationException("Session AbsoluteTimeout must be positive.");
+        if (IdleTimeout <= TimeSpan.Zero) throw new InvalidOperationException("Session IdleTimeout must be positive.");
+        if (RevalidationInterval <= TimeSpan.Zero) throw new InvalidOperationException("Session RevalidationInterval must be positive.");
+    }
 }

@@ -15,4 +15,11 @@ public sealed class AuthResetOptions
     public int TokenTtlMinutes { get; set; } = 15;
     /// <summary>Cap reset emails per account per hour (anti-spam / enumeration amplification).</summary>
     public int MaxEmailsPerHour { get; set; } = 3;
+
+    /// <summary>Startup validation, fail-closed: a reset link must live at least a minute and at most a day.</summary>
+    public void ValidateOrThrow()
+    {
+        if (TokenTtlMinutes is < 1 or > 1440) throw new InvalidOperationException($"Reset TokenTtlMinutes {TokenTtlMinutes} must be in [1, 1440].");
+        if (MaxEmailsPerHour < 0) throw new InvalidOperationException("Reset MaxEmailsPerHour must not be negative.");
+    }
 }
