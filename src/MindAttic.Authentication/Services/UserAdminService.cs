@@ -154,7 +154,7 @@ public sealed class UserAdminService(
     }
 
     private static string? NormalizeEmail(string? email) =>
-        string.IsNullOrWhiteSpace(email) ? null : email.Trim().ToUpperInvariant();
+        string.IsNullOrWhiteSpace(email) ? null : email.Normalize(System.Text.NormalizationForm.FormKC).Trim().ToUpperInvariant();
 
     private static string? NormalizeDisplayName(string? displayName) =>
         string.IsNullOrWhiteSpace(displayName) ? null : displayName.Normalize(System.Text.NormalizationForm.FormKC).Trim().ToUpperInvariant();
