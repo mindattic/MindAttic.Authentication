@@ -329,7 +329,7 @@ public sealed class AuthenticationServiceTests
     }
 
     [Test]
-    public async Task MfaEnabledUser_StillResetsThrottles_AndStampsLastLogin_BeforeTheStepUp()
+    public async Task MfaEnabledUser_KeepsThrottles_ButStampsLastLogin_AtThePasswordStep()
     {
         var h = await NewAsync();
         var user = await SeedAsync(h, mfaEnabled: true);
@@ -338,7 +338,9 @@ public sealed class AuthenticationServiceTests
 
         await auth.LoginAsync("alice", Password, "203.0.113.1", "Browser/1");
 
-        Assert.That(h.Db.AuthLoginThrottles, Is.Empty);
+        // M.AUTH-T41: counters survive the password step when MFA follows (ConfirmMfaAsync resets them on full success,
+        // covered in AuthenticationServiceConfirmMfaTests), so re-logging in cannot re-budget MFA guesses.
+        Assert.That(h.Db.AuthLoginThrottles.Count(), Is.EqualTo(2), "account and IP throttle rows are kept");
         Assert.That(h.Db.AuthUsers.Single(u => u.Id == user.Id).LastLoginUtc, Is.EqualTo(h.Clock.GetUtcNow().UtcDateTime));
     }
 
