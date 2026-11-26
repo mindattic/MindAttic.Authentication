@@ -168,7 +168,13 @@ public sealed class AuthenticationService(
         var step = totp.Validate(secret, code, mfa.LastTotpStepUsed);
         if (step is null) return false;
         mfa.LastTotpStepUsed = step.Value;   // replay guard, under RowVersion concurrency
-        await db.SaveChangesAsync(ct);
+        try { await db.SaveChangesAsync(ct); }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            // A concurrent submission of the same code consumed the step first: this one is a replay, a plain failed attempt.
+            foreach (var entry in ex.Entries) entry.State = EntityState.Detached;
+            return false;
+        }
         return true;
     }
 
