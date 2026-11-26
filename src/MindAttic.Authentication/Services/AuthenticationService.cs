@@ -128,7 +128,9 @@ public sealed class AuthenticationService(
         if (user is null || !user.IsActive || !user.MfaEnabled)
             return LoginResult.Failed;
 
-        if (!(await lockout.CheckAsync(ThrottleScope.Account, user.UserName, ct)).Allowed)
+        // Same two gates as the password step: the IP counter this method feeds must also be enforced.
+        if (!(await lockout.CheckAsync(ThrottleScope.Account, user.UserName, ct)).Allowed
+            || !(await lockout.CheckAsync(ThrottleScope.Ip, sourceIp, ct)).Allowed)
         {
             await audit.WriteAsync(new AuthAuditEntry(AuthEventType.MfaChallenge, AuthOutcome.Throttled, AuthReasonCode.Locked,
                 user.Id, user.UserName, user.UserName, sourceIp, userAgent), ct);
