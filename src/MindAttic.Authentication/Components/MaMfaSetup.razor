@@ -24,9 +24,10 @@
         <h3>Set up two-factor authentication</h3>
         @if (_secret is not null)
         {
-            <p>Add this key to your authenticator app (scan the otpauth URI as a QR, or type the key):</p>
+            <p>Scan this QR code with your authenticator app:</p>
+            <div class="ma-mfa-qr">@((MarkupString)QrCodeSvg.Render(_otpAuthUri!))</div>
+            <p>Or add it manually with this key:</p>
             <p><code class="ma-totp-secret">@_secret</code></p>
-            <p class="ma-otpauth-uri"><code>@_otpAuthUri</code></p>
         }
 
         <label class="ma-auth-field">
