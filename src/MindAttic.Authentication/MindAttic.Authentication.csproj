@@ -22,8 +22,11 @@
          9.1.1's text-only grouping.
          9.2.1: MaMfaSetup's OTP boxes no longer invite Chrome to autofill a saved username into the last
          one (M.AUTH-T61): a hidden decoy autocomplete="username" field catches that heuristic instead,
-         and each real box now carries autocomplete="off" and its own name. -->
-    <Version>9.2.1</Version>
+         and each real box now carries autocomplete="off" and its own name.
+         9.2.2: Deleted MaMfaSetup.razor.css (M.AUTH-T62): it never loaded in a host app that doesn't
+         link Blazor's generated scoped-CSS bundle (Gadfly links every stylesheet by hand and doesn't),
+         so the boxes rendered full-width and stacked with no layout at all. Inline styles instead. -->
+    <Version>9.2.2</Version>
     <RootNamespace>MindAttic.Authentication</RootNamespace>
     <!-- Maximally-secure, Vault-backed authentication for the MindAttic ecosystem.
          OWASP ASVS L2/L3 · NIST SP 800-63B AAL2. -->

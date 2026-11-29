@@ -40,13 +40,18 @@
                instead of a visible box (M.AUTH-T61). *@
             <input type="text" name="username" autocomplete="username" tabindex="-1" aria-hidden="true"
                    style="position:absolute;opacity:0;height:0;width:0;pointer-events:none;" />
-            <div class="ma-otp-boxes">
+            @* Inline styles, not a scoped MaMfaSetup.razor.css: a host app that doesn't link Blazor's
+               generated styles bundle (several don't -- Gadfly links every stylesheet by hand and never
+               references it, M.AUTH-T62) would otherwise get 6 full-width stacked inputs with no layout
+               at all. Inline styles always apply regardless of what the host wires up. *@
+            <div class="ma-otp-boxes" style="display:flex;gap:0.5rem;">
                 @for (var i = 0; i < 6; i++)
                 {
                     var idx = i;
                     <input @ref="_boxRefs[idx]" value="@_digits[idx]" name="@($"ma-otp-{idx}")"
                            @oninput="e => OnDigitInput(idx, e)" @onkeydown="e => OnDigitKeyDown(idx, e)"
-                           inputmode="numeric" autocomplete="off" class="ma-otp-box" aria-label="Digit @(idx + 1) of 6" />
+                           inputmode="numeric" autocomplete="off" class="ma-otp-box" aria-label="Digit @(idx + 1) of 6"
+                           style="width:2.75rem;height:3rem;text-align:center;font-size:1.5rem;font-variant-numeric:tabular-nums;" />
                 }
             </div>
         </div>
