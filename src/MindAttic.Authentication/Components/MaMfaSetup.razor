@@ -32,7 +32,8 @@
 
         <label class="ma-auth-field">
             <span>Authenticator code</span>
-            <input @bind="_code" inputmode="numeric" autocomplete="one-time-code" />
+            <input value="@_code" @oninput="OnCodeInput" inputmode="numeric" autocomplete="one-time-code"
+                   placeholder="123 456" maxlength="7" />
         </label>
         <label class="ma-auth-field">
             <span>Confirm your password</span>
@@ -67,12 +68,21 @@
         _otpAuthUri = begin.OtpAuthUri;
     }
 
+    /// <summary>Displays the 6-digit code as "123 456" while typing; the space is cosmetic only.</summary>
+    private void OnCodeInput(ChangeEventArgs e)
+    {
+        var digits = new string((e.Value?.ToString() ?? "").Where(char.IsDigit).ToArray());
+        if (digits.Length > 6) digits = digits[..6];
+        _code = digits.Length > 3 ? $"{digits[..3]} {digits[3..]}" : digits;
+    }
+
     private async Task ConfirmAsync()
     {
         if (_busy || _userId == Guid.Empty) return;
         _busy = true;
         _error = null;
-        var result = await Enrollment.ConfirmAsync(_userId, _code ?? "", _password ?? "");
+        var code = (_code ?? "").Replace(" ", "");
+        var result = await Enrollment.ConfirmAsync(_userId, code, _password ?? "");
         if (result.Ok) _recoveryCodes = result.RecoveryCodes;
         else _error = result.Error;
         _busy = false;

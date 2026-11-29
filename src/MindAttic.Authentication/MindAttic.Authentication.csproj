@@ -13,8 +13,10 @@
          9.0.0: email invitations (M.AUTH-T35): IInvitationService, AuthInvitation, MaAcceptInvitation, /_ma-auth/invite/*,
          IAuthEmailSender.SendInvitationAsync (default interface method).
          9.1.0: MaMfaSetup.razor renders the enrollment otpauth URI as an inline SVG QR code (M.AUTH-T58),
-         via the new Net.Codecrete.QrCodeGenerator dependency; QrCodeSvg.Render is the reusable helper. -->
-    <Version>9.1.0</Version>
+         via the new Net.Codecrete.QrCodeGenerator dependency; QrCodeSvg.Render is the reusable helper.
+         9.1.1: MaMfaSetup's authenticator-code input displays "123 456" (two groups of 3) while typing
+         (M.AUTH-T59); spaces are stripped before the code reaches IMfaEnrollmentService.ConfirmAsync. -->
+    <Version>9.1.1</Version>
     <RootNamespace>MindAttic.Authentication</RootNamespace>
     <!-- Maximally-secure, Vault-backed authentication for the MindAttic ecosystem.
          OWASP ASVS L2/L3 · NIST SP 800-63B AAL2. -->
