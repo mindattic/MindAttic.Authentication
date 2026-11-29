@@ -1,5 +1,7 @@
 @namespace MindAttic.Authentication.Components
 @using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.JSInterop
 @using MindAttic.Authentication
 @using MindAttic.Authentication.Services
 @inject IMfaEnrollmentService Enrollment
@@ -30,14 +32,21 @@
             <p><code class="ma-totp-secret">@_secret</code></p>
         }
 
-        <label class="ma-auth-field">
+        <div class="ma-auth-field">
             <span>Authenticator code</span>
-            <input value="@_code" @oninput="OnCodeInput" inputmode="numeric" autocomplete="one-time-code"
-                   placeholder="123 456" maxlength="7" />
-        </label>
+            <div class="ma-otp-boxes">
+                @for (var i = 0; i < 6; i++)
+                {
+                    var idx = i;
+                    <input @ref="_boxRefs[idx]" value="@_digits[idx]"
+                           @oninput="e => OnDigitInput(idx, e)" @onkeydown="e => OnDigitKeyDown(idx, e)"
+                           inputmode="numeric" class="ma-otp-box" aria-label="Digit @(idx + 1) of 6" />
+                }
+            </div>
+        </div>
         <label class="ma-auth-field">
             <span>Confirm your password</span>
-            <input @bind="_password" type="password" autocomplete="current-password" />
+            <input @ref="_passwordRef" @bind="_password" type="password" autocomplete="current-password" />
         </label>
 
         @if (_error is not null)
@@ -53,11 +62,15 @@
     private Guid _userId;
     private string? _secret;
     private string? _otpAuthUri;
-    private string? _code;
+    private readonly string[] _digits = new string[6];
+    private readonly ElementReference[] _boxRefs = new ElementReference[6];
+    private ElementReference _passwordRef;
     private string? _password;
     private string? _error;
     private bool _busy;
     private IReadOnlyList<string>? _recoveryCodes;
+
+    private string Code => string.Concat(_digits);
 
     protected override async Task OnInitializedAsync()
     {
@@ -68,12 +81,47 @@
         _otpAuthUri = begin.OtpAuthUri;
     }
 
-    /// <summary>Displays the 6-digit code as "123 456" while typing; the space is cosmetic only.</summary>
-    private void OnCodeInput(ChangeEventArgs e)
+    /// <summary>
+    /// One digit typed advances to the next box; several digits landing at once (a paste, since these
+    /// boxes carry no maxlength so the browser never truncates it first) fill forward from here. Filling
+    /// the last box moves focus straight to the password field.
+    /// </summary>
+    private async Task OnDigitInput(int index, ChangeEventArgs e)
     {
-        var digits = new string((e.Value?.ToString() ?? "").Where(char.IsDigit).ToArray());
-        if (digits.Length > 6) digits = digits[..6];
-        _code = digits.Length > 3 ? $"{digits[..3]} {digits[3..]}" : digits;
+        var raw = new string((e.Value?.ToString() ?? "").Where(char.IsDigit).ToArray());
+        if (raw.Length == 0) { _digits[index] = ""; return; }
+
+        var filledThrough = index;
+        for (var i = 0; i < raw.Length && index + i < 6; i++)
+        {
+            _digits[index + i] = raw[i].ToString();
+            filledThrough = index + i;
+        }
+
+        await FocusAsync(filledThrough < 5 ? _boxRefs[filledThrough + 1] : _passwordRef);
+    }
+
+    /// <summary>Backspace on an empty box clears and jumps back to the previous one; arrows just move.</summary>
+    private async Task OnDigitKeyDown(int index, KeyboardEventArgs e)
+    {
+        switch (e.Key)
+        {
+            case "Backspace" when string.IsNullOrEmpty(_digits[index]) && index > 0:
+                _digits[index - 1] = "";
+                await FocusAsync(_boxRefs[index - 1]);
+                break;
+            case "ArrowLeft" when index > 0:
+                await FocusAsync(_boxRefs[index - 1]);
+                break;
+            case "ArrowRight" when index < 5:
+                await FocusAsync(_boxRefs[index + 1]);
+                break;
+        }
+    }
+
+    private static async Task FocusAsync(ElementReference el)
+    {
+        try { await el.FocusAsync(); } catch (JSException) { /* box not rendered yet; harmless */ }
     }
 
     private async Task ConfirmAsync()
@@ -81,8 +129,7 @@
         if (_busy || _userId == Guid.Empty) return;
         _busy = true;
         _error = null;
-        var code = (_code ?? "").Replace(" ", "");
-        var result = await Enrollment.ConfirmAsync(_userId, code, _password ?? "");
+        var result = await Enrollment.ConfirmAsync(_userId, Code, _password ?? "");
         if (result.Ok) _recoveryCodes = result.RecoveryCodes;
         else _error = result.Error;
         _busy = false;
