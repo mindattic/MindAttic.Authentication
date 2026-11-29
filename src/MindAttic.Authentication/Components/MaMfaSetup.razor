@@ -34,13 +34,19 @@
 
         <div class="ma-auth-field">
             <span>Authenticator code</span>
+            @* Chrome's autofill heuristic looks for a text input immediately before a password input and
+               guesses it's a username -- with 6 blank boxes above the password field below, it filled the
+               6th with the account's own saved username. This decoy gives it something else to latch onto
+               instead of a visible box (M.AUTH-T61). *@
+            <input type="text" name="username" autocomplete="username" tabindex="-1" aria-hidden="true"
+                   style="position:absolute;opacity:0;height:0;width:0;pointer-events:none;" />
             <div class="ma-otp-boxes">
                 @for (var i = 0; i < 6; i++)
                 {
                     var idx = i;
-                    <input @ref="_boxRefs[idx]" value="@_digits[idx]"
+                    <input @ref="_boxRefs[idx]" value="@_digits[idx]" name="@($"ma-otp-{idx}")"
                            @oninput="e => OnDigitInput(idx, e)" @onkeydown="e => OnDigitKeyDown(idx, e)"
-                           inputmode="numeric" class="ma-otp-box" aria-label="Digit @(idx + 1) of 6" />
+                           inputmode="numeric" autocomplete="off" class="ma-otp-box" aria-label="Digit @(idx + 1) of 6" />
                 }
             </div>
         </div>

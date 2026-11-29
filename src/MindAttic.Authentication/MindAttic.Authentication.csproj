@@ -19,8 +19,11 @@
          9.2.0: MaMfaSetup replaces that single text field with 6 per-digit boxes (M.AUTH-T60): type
          advances to the next box, a paste (no maxlength, so the browser never truncates it) fills
          forward from the focused box, and filling the last box focuses the password field. Superseded
-         9.1.1's text-only grouping. -->
-    <Version>9.2.0</Version>
+         9.1.1's text-only grouping.
+         9.2.1: MaMfaSetup's OTP boxes no longer invite Chrome to autofill a saved username into the last
+         one (M.AUTH-T61): a hidden decoy autocomplete="username" field catches that heuristic instead,
+         and each real box now carries autocomplete="off" and its own name. -->
+    <Version>9.2.1</Version>
     <RootNamespace>MindAttic.Authentication</RootNamespace>
     <!-- Maximally-secure, Vault-backed authentication for the MindAttic ecosystem.
          OWASP ASVS L2/L3 · NIST SP 800-63B AAL2. -->
