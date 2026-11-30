@@ -10,6 +10,8 @@ status: living
 > in the tree. [`RELEASE.md`](RELEASE.md) says which part of this the current milestone delivers.
 
 ## 1. Product definition
+In `docs/ECOSYSTEM.md` this is a **platform** repo: it owns the **sign-in** concern, one hardened auth for every MindAttic app that has users.
+
 MindAttic.Authentication is one hardened, Vault-backed sign-in engine shipped as a Razor Class Library (NuGet), so
 every MindAttic ASP.NET Core app (Gadfly, IdeaCms, IdiotProof, Prose, ThinkTank, Tutor) authenticates identically:
 Argon2id passwords with a Vault pepper, uniform responses with no enumeration oracle, TOTP MFA that cannot be bypassed,
@@ -99,28 +101,28 @@ story is approved and prioritised in build order; the planner splits a story int
 - **S6.1.2 Email invitations** — M.AUTH-T35 — built. Evidence: bd39fe2 (9.0.0), `InvitationServiceTests`.
 
 ### E7. Security invariants under test — M.AUTH-T51 — MS-28
-#### F7.1 Account service tests — M.AUTH-T53 — MS-28
+#### F7.1 Account rules proven — M.AUTH-T53 — MS-28
 - **Task: MFA enrollment tests** — M.AUTH-T4. Given an expired or tampered pending secret or a bad code, when
   ConfirmAsync runs, then MFA stays disabled.
 - **Task: Password change tests** — M.AUTH-T5. Given a wrong current password, then nothing changes and it is
   audited; given success, then history is written and the stamp rotates.
 - **Task: Bootstrap and user-store tests** — M.AUTH-T11. Given any existing user, then seeding is a no-op; given no
   bootstrap token, then it throws.
-#### F7.2 Session revocation tests — M.AUTH-T54 — MS-28
+#### F7.2 Revoked sessions stay revoked — M.AUTH-T54 — MS-28
 - **Task: Cookie validation tests** — M.AUTH-T6. Given a mismatched stamp or idle timeout, then the cookie is rejected.
 - **Task: Blazor revalidation tests** — M.AUTH-T7. Given a revoked or expired session, then the circuit loses access.
-#### F7.3 HTTP surface tests — M.AUTH-T55 — MS-28
+#### F7.3 HTTP surface proven — M.AUTH-T55 — MS-28
 - **Task: `/_ma-auth` endpoint tests** — M.AUTH-T8. Given an off-site returnUrl or no antiforgery token, then it is refused.
 - **Task: Forced-step and CSP middleware tests** — M.AUTH-T9. Given MustEnrollMfa, then the user is redirected;
   excluded paths never are.
 - **Task: Dev bypass gate tests** — M.AUTH-T10. Given a non-loopback IP or a non-Development host, then nothing happens.
 
-### E8. Host integration and docs — M.AUTH-T52 — MS-28
+### E8. Every host signs in safely — M.AUTH-T52 — MS-28
 #### F8.1 Invitation accept gate — M.AUTH-T56 — MS-28
 - **Task: Host can refuse an acceptance** — M.AUTH-T38. As a Host (Gadfly), I refuse an acceptance with my own
   message when a plan has no free seat. Given the gate refuses, then the invitee sees that message and the invitation
   stays open.
-#### F8.2 Current documentation — M.AUTH-T57 — MS-28
+#### F8.2 Docs match the library — M.AUTH-T57 — MS-28
 - **Task: Docs match the code** — M.AUTH-T17. Given the docs, then `docs/overview.md` and BIBLE §6/§7 describe 9.x,
   the test coverage and the consumers.
 #### F8.3 MFA setup works in every host — M.AUTH-T66 — MS-28
@@ -135,7 +137,7 @@ story is approved and prioritised in build order; the planner splits a story int
 #### F9.1 Middleware order asserted — M.AUTH-T108 — MS-134
 - **S9.1.1 Startup filter checks order** — M.AUTH-T109. As a Host, a misordered pipeline throws at startup naming the
   fix. Given `UseMindAtticAuthentication` after the endpoints, when the host starts, then it throws.
-#### F9.2 Provisioning CLI — M.AUTH-T110 — MS-134
+#### F9.2 Secrets provisioned into Vault — M.AUTH-T110 — MS-134
 - **S9.2.1 Provision auth secrets** — M.AUTH-T111. As an Op, I create the pepper, KEK and reset key with a CSPRNG into
   the Vault ([RFC 0001](rfc/0001-provisioning-cli.md)). Given existing secrets, then it refuses without `--rotate`.
 - **S9.2.2 Rotate the pepper** — M.AUTH-T112. Given users hashed under pepper v1, when I rotate to v2, then they still
@@ -169,6 +171,8 @@ story is approved and prioritised in build order; the planner splits a story int
   references it and builds (M.AUTH-LAW-7), through their own tickets.
 
 ## 6. Interfaces and dependencies
+**Platform it relies on (docs/ECOSYSTEM.md):** MindAttic.Vault (auth secrets: pepper, KEK and reset-signing key are provisioned into and read from Vault), MindAttic.Agency, MindAttic.Tickets. Consumers: IdeaCms, Tutor, Gadfly and every app with users.
+
 - **Uses:** MindAttic.Vault (secrets and the settings tab), Konscious Argon2, BCrypt (legacy hashes only), EF Core,
   SMTP through the Vault `Notifications` email settings.
 - **Used by:** Gadfly (organizations, invitations, accept gate), IdeaCms, IdiotProof, Prose, ThinkTank, Tutor.
@@ -186,3 +190,4 @@ story is approved and prioritised in build order; the planner splits a story int
 | Date | Change to scope | Ticket |
 |---|---|---|
 | 2026-11-30 | Specification written from the BIBLE, SECURITY_SPEC, USER_STORIES, RFC 0001, code and ticket history. The middleware-order filter, provisioning CLI and signed pack (the USER_STORIES priority backlog) became MS-134; WebAuthn (US-D4) became MS-135, the finished product. | MAT-T383 |
+| 2026-11-30 | MAT-T462 source-to-sea pass: 6 renamed, 0 buckets, 14 requires added, 1 platform re-point (provisioning named as Vault-backed) | MAT-T466 |
