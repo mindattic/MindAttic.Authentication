@@ -161,6 +161,11 @@ story is approved and prioritised in build order; the planner splits a story int
 - **S10.2.1 Release 11.0** — M.AUTH-T123. Given the epic is done, then 11.0 is published, the AITM residual is marked
   closed in SECURITY_SPEC, consumers are ticketed, and the owner signs in with a passkey.
 
+### Added by MAT-T477 (owner stories and cross-repo links)
+- **S M.AUTH-T124 Invitation email sets a password** (feature M.AUTH-T56, MS-28): Tutor's TUT-T258 requires it.
+- **E M.AUTH-T125 Sign in with an institution** (MS-135; priority 500)
+  - F M.AUTH-T126 SAML and OIDC single sign-on / S M.AUTH-T127 Institution single sign-on: Gadfly's GAD-T943 requires it; the 11.0 polish M.AUTH-T122 waits for it.
+
 ## 5. Non-functional requirements
 - **Platform:** net10.0 Razor Class Library; hosts are ASP.NET Core with EF Core owning the `auth` schema.
 - **Security bar:** OWASP ASVS L2 (L3 where feasible), NIST SP 800-63B AAL2; uniform response and timing on every
@@ -191,3 +196,4 @@ story is approved and prioritised in build order; the planner splits a story int
 |---|---|---|
 | 2026-11-30 | Specification written from the BIBLE, SECURITY_SPEC, USER_STORIES, RFC 0001, code and ticket history. The middleware-order filter, provisioning CLI and signed pack (the USER_STORIES priority backlog) became MS-134; WebAuthn (US-D4) became MS-135, the finished product. | MAT-T383 |
 | 2026-11-30 | MAT-T462 source-to-sea pass: 6 renamed, 0 buckets, 14 requires added, 1 platform re-point (provisioning named as Vault-backed) | MAT-T466 |
+| 2026-11-30 | MAT-T477 owner story for Tutor, Gadfly | MAT-T477 |
