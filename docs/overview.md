@@ -29,6 +29,12 @@ Shared authentication for MindAttic's ASP.NET Core apps as one Razor Class Libra
 
 This is a library, so there is no app to screenshot. Install it as the NuGet package `MindAttic.Authentication` from the MindAttic local feed (see [Building and testing](#building-and-testing)).
 
+## Scope
+
+The complete product, every epic, feature and story built or still to build, is in [SPEC.md](SPEC.md). The current
+finish line, milestone MS-28 "Authentication proven and stable", is in [RELEASE.md](RELEASE.md); after it come
+MS-134 (fail-closed wiring and provisioning) and MS-135 (passkeys), the finished product.
+
 ## Why
 
 - Stop hand-rolling login in every app: one engine gives MindAttic.Ideas, IdiotProof, Prose and Tutor the same hardened sign-in, MFA, reset and audit trail.

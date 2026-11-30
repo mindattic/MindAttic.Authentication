@@ -32,16 +32,17 @@ Tutor) one hardened sign-in: Argon2id passwords, TOTP MFA, reset, invitations, o
 | Priority | Epic (ticket) | What it delivers | Features |
 |---|---|---|---|
 | 900 | M.AUTH-T51 Security invariants under test | Every security-critical path has failure-case tests | M.AUTH-T53 Account service tests (990), M.AUTH-T54 Session revocation tests (980), M.AUTH-T55 HTTP surface tests (970) |
-| 800 | M.AUTH-T52 Host integration and docs | Hosts can refuse an invitation accept; docs match the code | M.AUTH-T56 Invitation accept gate (890), M.AUTH-T57 Current documentation (880) |
+| 800 | M.AUTH-T52 Host integration and docs | Hosts can refuse an invitation accept; the MFA page works in every host; docs match the code; the proven release ships | M.AUTH-T56 Invitation accept gate (890), M.AUTH-T57 Current documentation (880), M.AUTH-T66 MFA setup works in every host (870), M.AUTH-T67 Polish and release 9.x (860) |
+
+The complete product, built and unbuilt, is in [SPEC.md](SPEC.md). After this milestone come MS-134
+(Authentication 10: fail-closed wiring and provisioning, epic M.AUTH-T107 at 700) and MS-135 (Authentication 11:
+passkeys, epic M.AUTH-T117 at 600), the finished product.
 
 ## 5. Out of scope (not before this milestone)
-- **WebAuthn / passkeys** (USER_STORIES Epic D) and the **provisioning CLI** (RFC 0001, Epic F). Both are new
-  features; the milestone is about proving what exists.
-- **Moving the crypto primitives into MindAttic.Cryptography.** Already tried and reverted. They stay here.
-- **Upgrading consumers** (IdiotProof and Prose on 6.0.0; IdeaCms, ThinkTank and Tutor on 7.0.0). That work
-  belongs to those repos' own tickets.
-- **Open-ended sweeps**: "run the full suite and fix everything", "/simplify", "exhaustive bughunt". Real bugs
-  are filed one at a time.
+- **The provisioning CLI, middleware-order filter and signed pack** wait for MS-134; **WebAuthn / passkeys** wait
+  for MS-135. Both milestones are approved and queued after this one.
+- Permanent exclusions (cross-app SSO, moving the crypto into MindAttic.Cryptography, upgrading consumers from this
+  repo, open-ended sweeps) are on SPEC §2.2 "Never in the product".
 
 ## 6. Current verified state
 - 9.0.0: email invitations (bd39fe2, M.AUTH-T35); organizations and memberships 8.0.0 (d352e6e, M.AUTH-T34).
@@ -54,3 +55,5 @@ Tutor) one hardened sign-in: Argon2id passwords, TOTP MFA, reset, invitations, o
 - 2026-11-27: charter drafted from the README, BIBLE, SECURITY_SPEC and the open tickets. Legion vote:
   Approve, 9 of 9 (plurality quorum, 1.0). No dissent.
 - Triage: 13 open: done 0, duplicate 0, wont-do 3 (sweeps), kept 10, 0 new tasks.
+- 2026-11-30 — MAT-T360 consolidation: 19 open → done 1 (M.AUTH-T58, f86c0f3), superseded 0, wont-do 0, kept 18;
+  spec: built 31, active 14 tasks, next milestones 9 stories (MS-134, MS-135).
