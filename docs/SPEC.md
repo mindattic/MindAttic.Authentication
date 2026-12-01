@@ -195,5 +195,5 @@ story is approved and prioritised in build order; the planner splits a story int
 | Date | Change to scope | Ticket |
 |---|---|---|
 | 2026-11-30 | Specification written from the BIBLE, SECURITY_SPEC, USER_STORIES, RFC 0001, code and ticket history. The middleware-order filter, provisioning CLI and signed pack (the USER_STORIES priority backlog) became MS-134; WebAuthn (US-D4) became MS-135, the finished product. | MAT-T383 |
-| 2026-11-30 | MAT-T462 source-to-sea pass: 6 renamed, 0 buckets, 14 requires added, 1 platform re-point (provisioning named as Vault-backed) | MAT-T466 |
+| 2026-11-30 | MAT-T462 single-source pass: 6 renamed, 0 buckets, 14 requires added, 1 platform re-point (provisioning named as Vault-backed) | MAT-T466 |
 | 2026-11-30 | MAT-T477 owner story for Tutor, Gadfly | MAT-T477 |
