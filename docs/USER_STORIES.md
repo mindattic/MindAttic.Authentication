@@ -197,6 +197,6 @@ Dependency-ordered toward the headline goal (one hardened engine for every consu
 | M.AUTH-T125 | 2026-11-30 | feature | open | Users sign in through their institution's single sign-on (SAML or OIDC) with no separate password | — |
 | M.AUTH-T126 | 2026-11-30 | feature | open | A host enables SAML or OIDC sign-in per institution | — |
 | M.AUTH-T127 | 2026-11-30 | feature | open | As a student or staff member, I want to sign in with my institution's account, so that I keep no separate password | — |
-| M.AUTH-T128 | 2026-12-03 | chore | open | Commit the uncommitted MaMfaSetup revert from six OTP boxes back to one code field (M.AUTH-T63's work, builds) and regenerated USER_STORIES (MAT-T541) | — |
+| M.AUTH-T128 | 2026-12-03 | chore | closed | Commit the uncommitted MaMfaSetup revert from six OTP boxes back to one code field (M.AUTH-T63's work, builds) and regenerated USER_STORIES (MAT-T541) | 43f8f83 |
 | M.AUTH-T129 | 2026-12-03 | chore | open | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | — |
-| M.AUTH-T130 | 2026-12-03 | chore | open | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | — |
+| M.AUTH-T130 | 2026-12-03 | chore | closed | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | children done |
