@@ -193,3 +193,10 @@ Dependency-ordered toward the headline goal (one hardened engine for every consu
 | M.AUTH-T121 | 2026-11-30 | feature | open | As a U, I list, rename and remove my passkeys, keeping at least one working factor; as an Admin, I can require a passkey for admins. Acceptance: removing the last factor is refused; RequirePasskeyForAdmin forces enrollment | — |
 | M.AUTH-T122 | 2026-11-30 | feature | open | 11.0 ships with passkeys documented, consumers ticketed and the owner's sign-off | — |
 | M.AUTH-T123 | 2026-11-30 | feature | open | As a Host, 11.0 is in C:\LocalNuGet with the passkey setup documented in docs/ and SECURITY_SPEC, the AITM residual marked closed, and each consumer repo ticketed to move to it. Acceptance: the owner registers a passkey in one consuming app and signs in with it | — |
+| M.AUTH-T124 | 2026-11-30 | feature | open | As an admin, I want to invite someone by email with a set-your-own-password link, so that I never handle their password | — |
+| M.AUTH-T125 | 2026-11-30 | feature | open | Users sign in through their institution's single sign-on (SAML or OIDC) with no separate password | — |
+| M.AUTH-T126 | 2026-11-30 | feature | open | A host enables SAML or OIDC sign-in per institution | — |
+| M.AUTH-T127 | 2026-11-30 | feature | open | As a student or staff member, I want to sign in with my institution's account, so that I keep no separate password | — |
+| M.AUTH-T128 | 2026-12-03 | chore | open | Commit the uncommitted MaMfaSetup revert from six OTP boxes back to one code field (M.AUTH-T63's work, builds) and regenerated USER_STORIES (MAT-T541) | — |
+| M.AUTH-T129 | 2026-12-03 | chore | open | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | — |
+| M.AUTH-T130 | 2026-12-03 | chore | open | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | — |

@@ -32,32 +32,18 @@
             <p><code class="ma-totp-secret">@_secret</code></p>
         }
 
-        <div class="ma-auth-field">
+        @* Chrome's autofill heuristic looks for a text input immediately before a password input and
+           guesses it's a username -- this decoy gives it something else to latch onto instead of the
+           real code field (M.AUTH-T61). *@
+        <input type="text" name="username" autocomplete="username" tabindex="-1" aria-hidden="true"
+               style="position:absolute;opacity:0;height:0;width:0;pointer-events:none;" />
+        <label class="ma-auth-field">
             <span>Authenticator code</span>
-            @* Chrome's autofill heuristic looks for a text input immediately before a password input and
-               guesses it's a username -- with 6 blank boxes above the password field below, it filled the
-               6th with the account's own saved username. This decoy gives it something else to latch onto
-               instead of a visible box (M.AUTH-T61). *@
-            <input type="text" name="username" autocomplete="username" tabindex="-1" aria-hidden="true"
-                   style="position:absolute;opacity:0;height:0;width:0;pointer-events:none;" />
-            @* Inline styles, not a scoped MaMfaSetup.razor.css: a host app that doesn't link Blazor's
-               generated styles bundle (several don't -- Gadfly links every stylesheet by hand and never
-               references it, M.AUTH-T62) would otherwise get 6 full-width stacked inputs with no layout
-               at all. Inline styles always apply regardless of what the host wires up. *@
-            <div class="ma-otp-boxes" style="display:flex;gap:0.5rem;">
-                @for (var i = 0; i < 6; i++)
-                {
-                    var idx = i;
-                    <input @ref="_boxRefs[idx]" value="@_digits[idx]" name="@($"ma-otp-{idx}")"
-                           @oninput="e => OnDigitInput(idx, e)" @onkeydown="e => OnDigitKeyDown(idx, e)"
-                           inputmode="numeric" autocomplete="off" class="ma-otp-box" aria-label="Digit @(idx + 1) of 6"
-                           style="width:2.75rem;height:3rem;text-align:center;font-size:1.5rem;font-variant-numeric:tabular-nums;" />
-                }
-            </div>
-        </div>
+            <input @bind="_code" inputmode="numeric" autocomplete="off" name="ma-mfa-code" maxlength="6" />
+        </label>
         <label class="ma-auth-field">
             <span>Confirm your password</span>
-            <input @ref="_passwordRef" @bind="_password" type="password" autocomplete="current-password" />
+            <input @bind="_password" type="password" autocomplete="current-password" />
         </label>
 
         @if (_error is not null)
@@ -73,15 +59,11 @@
     private Guid _userId;
     private string? _secret;
     private string? _otpAuthUri;
-    private readonly string[] _digits = new string[6];
-    private readonly ElementReference[] _boxRefs = new ElementReference[6];
-    private ElementReference _passwordRef;
+    private string? _code;
     private string? _password;
     private string? _error;
     private bool _busy;
     private IReadOnlyList<string>? _recoveryCodes;
-
-    private string Code => string.Concat(_digits);
 
     protected override async Task OnInitializedAsync()
     {
@@ -92,55 +74,12 @@
         _otpAuthUri = begin.OtpAuthUri;
     }
 
-    /// <summary>
-    /// One digit typed advances to the next box; several digits landing at once (a paste, since these
-    /// boxes carry no maxlength so the browser never truncates it first) fill forward from here. Filling
-    /// the last box moves focus straight to the password field.
-    /// </summary>
-    private async Task OnDigitInput(int index, ChangeEventArgs e)
-    {
-        var raw = new string((e.Value?.ToString() ?? "").Where(char.IsDigit).ToArray());
-        if (raw.Length == 0) { _digits[index] = ""; return; }
-
-        var filledThrough = index;
-        for (var i = 0; i < raw.Length && index + i < 6; i++)
-        {
-            _digits[index + i] = raw[i].ToString();
-            filledThrough = index + i;
-        }
-
-        await FocusAsync(filledThrough < 5 ? _boxRefs[filledThrough + 1] : _passwordRef);
-    }
-
-    /// <summary>Backspace on an empty box clears and jumps back to the previous one; arrows just move.</summary>
-    private async Task OnDigitKeyDown(int index, KeyboardEventArgs e)
-    {
-        switch (e.Key)
-        {
-            case "Backspace" when string.IsNullOrEmpty(_digits[index]) && index > 0:
-                _digits[index - 1] = "";
-                await FocusAsync(_boxRefs[index - 1]);
-                break;
-            case "ArrowLeft" when index > 0:
-                await FocusAsync(_boxRefs[index - 1]);
-                break;
-            case "ArrowRight" when index < 5:
-                await FocusAsync(_boxRefs[index + 1]);
-                break;
-        }
-    }
-
-    private static async Task FocusAsync(ElementReference el)
-    {
-        try { await el.FocusAsync(); } catch (JSException) { /* box not rendered yet; harmless */ }
-    }
-
     private async Task ConfirmAsync()
     {
         if (_busy || _userId == Guid.Empty) return;
         _busy = true;
         _error = null;
-        var result = await Enrollment.ConfirmAsync(_userId, Code, _password ?? "");
+        var result = await Enrollment.ConfirmAsync(_userId, _code ?? "", _password ?? "");
         if (result.Ok) _recoveryCodes = result.RecoveryCodes;
         else _error = result.Error;
         _busy = false;
