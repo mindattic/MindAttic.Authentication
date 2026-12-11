@@ -1,0 +1,9 @@
+@namespace MindAttic.Authentication.Components
+@* The Amazon sign-in button (M.AUTH-T136): its 32x32 logo with "Sign in with Amazon" to the right: MaProviderButton with Provider="amazon". Renders nothing while Amazon sign-in is off. *@
+<MaProviderButton Provider="amazon" ReturnUrl="@ReturnUrl" Label="@Label" Class="@Class" />
+
+@code {
+    [Parameter] public string? ReturnUrl { get; set; }
+    [Parameter] public string? Label { get; set; } = "Sign in with";
+    [Parameter] public string? Class { get; set; }
+}

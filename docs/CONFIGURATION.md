@@ -117,6 +117,7 @@ A provider is on only when its keys are present; otherwise it has no handler, no
 | `google` | `clientId`, `clientSecret` (Google Cloud Console, OAuth client, Web application) | `https://<site>/_ma-auth/signin-google` |
 | `facebook` | `clientId` (App ID), `clientSecret` (App Secret) | `https://<site>/_ma-auth/signin-facebook` |
 | `github` | `clientId`, `clientSecret` (GitHub, Developer settings, OAuth Apps) | `https://<site>/_ma-auth/signin-github` |
+| `amazon` | `clientId`, `clientSecret` (Login with Amazon console, Security Profile, Web Settings; add the site's origin to Allowed Origins) | `https://<site>/_ma-auth/signin-amazon` (Allowed Return URLs) |
 | `steam` | `enabled` = `true`; optional `apiKey` (Steam Web API key, adds the Steam name) | none: Steam OpenID returns to `https://<site>/_ma-auth/signin-steam` and needs no registration |
 
 ## Auth email — `MindAttic:Vault:Notifications:email` (optional)

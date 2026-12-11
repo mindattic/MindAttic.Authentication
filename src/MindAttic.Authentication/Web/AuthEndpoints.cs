@@ -224,6 +224,7 @@ public static class AuthEndpoints
             ExternalProviderKeys.Google => MaSchemes.Google,
             ExternalProviderKeys.Facebook => MaSchemes.Facebook,
             ExternalProviderKeys.Steam => MaSchemes.Steam,
+            ExternalProviderKeys.Amazon => MaSchemes.Amazon,
             _ => MaSchemes.GitHub,
         };
         var back = UrlSafety.LocalOrDefault(returnUrl);

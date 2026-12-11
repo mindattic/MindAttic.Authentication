@@ -145,7 +145,7 @@ Run a one-time data migration mapping your old user rows → `AuthUser`, carryin
 reset for any known-bad/hardcoded/dormant accounts. Map your old admin role onto `MaRoles.Admin` (the one
 canonical admin role name; the library has no option to rename it).
 
-## 8. Optional: Google, Facebook, GitHub and Steam sign-in
+## 8. Optional: Google, Facebook, GitHub, Amazon and Steam sign-in
 
 External sign-in (M.AUTH-T131) puts each provider on the same footing as a password: it ends in the same session row,
 claims (`amr` = `ext` and the provider name), MFA step-up and audit entries.
@@ -158,10 +158,10 @@ claims (`amr` = `ext` and the provider name), MFA step-up and audit entries.
    `MapMindAtticAuthEndpoints` already maps `/_ma-auth/external/{provider}` and `/_ma-auth/external/done`.
 3. Put `<MaExternalSignIn ReturnUrl="@ReturnUrl" />` on the sign-in (and sign-up) page. It renders one same-size
    button per switched-on provider and nothing when none is on. Each button is also its own component for use alone:
-   `<MaGoogleButton />`, `<MaFacebookButton />`, `<MaGitHubButton />`, `<MaSteamButton />` (or `<MaProviderButton
+   `<MaGoogleButton />`, `<MaFacebookButton />`, `<MaGitHubButton />`, `<MaAmazonButton />`, `<MaSteamButton />` (or `<MaProviderButton
    Provider="google" />`): the provider's 32x32 logo (Simple Icons, CC0, in `currentColor`) with "Sign in with Google" to
    its right; `Label` changes the words before the name (null: the name alone) and `Class` adds the host's classes (M.AUTH-T135). Style `.ma-ext`,
-   `.ma-ext-icon` and `.ma-ext-google`, `-facebook`, `-github`, `-steam`.
+   `.ma-ext-icon` and `.ma-ext-google`, `-facebook`, `-github`, `-amazon`, `-steam`.
 4. Optionally, `<MaLoginModal ButtonClass="btn" />` puts a sign-in button anywhere (a header, say) that opens a popup
    with the provider buttons above the email-and-password form (M.AUTH-T134). It is an HTML popover, so it needs no
    JavaScript; it uses MindAttic.Components' Modal classes (`ma-modal__dialog`, `__header`, `__title`, `__close`,
@@ -172,7 +172,7 @@ claims (`amr` = `ext` and the provider name), MFA step-up and audit entries.
 
 How an identity finds its account: first by its stored link (provider + the provider's own stable user id, never the
 address); else by an address the provider has verified, which links that account; else, when `SignUpRole` is set, a
-new account is made, keeping the address only if verified (Steam gives none). A new account has a random password no
+new account is made, keeping the address only if verified (Steam gives none; Amazon's is never treated as verified, since Amazon doesn't say). A new account has a random password no
 one knows, so the owner can set one later through reset once it has an address. An account holds at most one identity
 per provider; no provider token is stored. Deleting the account deletes its links (cascade).
 

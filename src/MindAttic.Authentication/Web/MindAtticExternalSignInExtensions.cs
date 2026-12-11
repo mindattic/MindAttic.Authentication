@@ -23,12 +23,12 @@ public static class MaExternalClaims
 public static class MindAtticExternalSignInExtensions
 {
     /// <summary>
-    /// OPT-IN external sign-in with Google, Facebook, GitHub and Steam (M.AUTH-T131). Call after <c>AddMindAtticAuthentication</c>.
+    /// OPT-IN external sign-in with Google, Facebook, GitHub, Amazon (M.AUTH-T136) and Steam (M.AUTH-T131). Call after <c>AddMindAtticAuthentication</c>.
     /// <typeparamref name="TContext"/> must implement <see cref="IExternalLoginDataContext"/> and apply the external-login
     /// model (<c>ApplyMindAtticAuthConfiguration(externalLogins: true)</c>) with its own migration. Each provider is on only
     /// when its client id and secret are configured (<see cref="ExternalProviderKeys"/>); the callbacks are
-    /// <c>/_ma-auth/signin-google</c>, <c>-facebook</c>, <c>-github</c> and <c>-steam</c> on the site's origin. Google, Facebook
-    /// and GitHub use the server-side authorization-code flow (the browser never sees a token or the secret; state and
+    /// <c>/_ma-auth/signin-google</c>, <c>-facebook</c>, <c>-github</c>, <c>-amazon</c> and <c>-steam</c> on the site's origin. Google, Facebook,
+    /// GitHub and Amazon use the server-side authorization-code flow (the browser never sees a token or the secret; state and
     /// correlation are checked; PKCE where the provider supports it); Steam uses OpenID 2.0, whose assertion the handler
     /// verifies with Steam directly. No provider token is kept.
     /// </summary>
@@ -104,6 +104,22 @@ public static class MindAtticExternalSignInExtensions
                 o.Events.OnRemoteFailure = FailAsync;
             });
 
+        if (keys.Enabled.TryGetValue(ExternalProviderKeys.Amazon, out var am))
+            auth.AddOAuth(MaSchemes.Amazon, "Amazon", o =>
+            {
+                o.ClientId = am.ClientId;
+                o.ClientSecret = am.ClientSecret;
+                o.SignInScheme = MaSchemes.External;
+                o.CallbackPath = "/_ma-auth/signin-amazon";
+                o.AuthorizationEndpoint = "https://www.amazon.com/ap/oa";
+                o.TokenEndpoint = "https://api.amazon.com/auth/o2/token";
+                o.UserInformationEndpoint = "https://api.amazon.com/user/profile";
+                o.UsePkce = true;
+                o.Scope.Add("profile");
+                o.Events.OnCreatingTicket = AmazonTicketAsync;
+                o.Events.OnRemoteFailure = FailAsync;
+            });
+
         if (keys.Enabled.TryGetValue(ExternalProviderKeys.Steam, out var st))
             auth.AddSteam(MaSchemes.Steam, "Steam", o =>
             {
@@ -135,6 +151,25 @@ public static class MindAtticExternalSignInExtensions
         ctx.Response.Redirect(path);
         ctx.HandleResponse();
         return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Amazon: the profile's <c>user_id</c> ("amzn1.account....") is the key. Amazon does not say whether the address was
+    /// confirmed, so it is never marked verified: it can't link an existing account, and a new account keeps no address.
+    /// </summary>
+    static async Task AmazonTicketAsync(OAuthCreatingTicketContext ctx)
+    {
+        using var req = new HttpRequestMessage(HttpMethod.Get, ctx.Options.UserInformationEndpoint);
+        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", ctx.AccessToken);
+        req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        using var res = await ctx.Backchannel.SendAsync(req, ctx.HttpContext.RequestAborted);
+        res.EnsureSuccessStatusCode();
+        using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(ctx.HttpContext.RequestAborted));
+        var u = doc.RootElement;
+        var id = ctx.Identity!;
+        id.AddClaim(new Claim(ClaimTypes.NameIdentifier, u.GetProperty("user_id").GetString()!));
+        if (u.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String) id.AddClaim(new Claim(ClaimTypes.Name, n.GetString()!));
+        if (u.TryGetProperty("email", out var e) && e.ValueKind == JsonValueKind.String) id.AddClaim(new Claim(ClaimTypes.Email, e.GetString()!));
     }
 
     /// <summary>GitHub: the numeric user id is the key; the address is the primary one GitHub marks verified (it may be private).</summary>

@@ -28,7 +28,7 @@ public sealed class AuthExternalOptions
 public sealed record ExternalProviderKey(string ClientId, string ClientSecret);
 
 /// <summary>
-/// The providers that are switched on, read from <c>MindAttic:Vault:External:{google|facebook|github}:{clientId,clientSecret}</c>
+/// The providers that are switched on, read from <c>MindAttic:Vault:External:{google|facebook|github|amazon}:{clientId,clientSecret}</c>
 /// (environment: <c>MindAttic__Vault__External__google__clientId</c>, ...). A provider without both values is off: no
 /// handler, no button, and its endpoints answer 404. Steam (OpenID 2.0) has no app registration: it is on with
 /// <c>steam:enabled=true</c>, and <c>steam:apiKey</c> (a Steam Web API key) optionally adds the player's Steam name.
@@ -36,8 +36,8 @@ public sealed record ExternalProviderKey(string ClientId, string ClientSecret);
 public sealed class ExternalProviderKeys
 {
     public const string SectionPath = "MindAttic:Vault:External";
-    public const string Google = "google", Facebook = "facebook", GitHub = "github", Steam = "steam";
-    public static readonly IReadOnlyList<string> Known = [Google, Facebook, GitHub, Steam];
+    public const string Google = "google", Facebook = "facebook", GitHub = "github", Amazon = "amazon", Steam = "steam";
+    public static readonly IReadOnlyList<string> Known = [Google, Facebook, GitHub, Amazon, Steam];
 
     public IReadOnlyDictionary<string, ExternalProviderKey> Enabled { get; }
 
