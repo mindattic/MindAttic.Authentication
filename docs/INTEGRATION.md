@@ -157,9 +157,18 @@ claims (`amr` = `ext` and the provider name), MFA step-up and audit entries.
    `builder.Services.AddMindAtticExternalSignIn<AppDbContext>(builder.Configuration, o => { o.SignUpRole = "User"; o.NewUserPath = "/welcome"; });`
    `MapMindAtticAuthEndpoints` already maps `/_ma-auth/external/{provider}` and `/_ma-auth/external/done`.
 3. Put `<MaExternalSignIn ReturnUrl="@ReturnUrl" />` on the sign-in (and sign-up) page. It renders one same-size
-   button per switched-on provider (icons: Simple Icons, CC0) and nothing when none is on; style `.ma-ext`,
-   `.ma-ext-google`, `.ma-ext-facebook`, `.ma-ext-github`, `.ma-ext-steam`.
-4. Add the provider keys (CONFIGURATION.md, "External provider keys") and register each callback URL with its provider.
+   button per switched-on provider and nothing when none is on. Each button is also its own component for use alone:
+   `<MaGoogleButton />`, `<MaFacebookButton />`, `<MaGitHubButton />`, `<MaSteamButton />` (or `<MaProviderButton
+   Provider="google" />`): the provider's 32x32 logo (Simple Icons, CC0, in `currentColor`) with "Sign in with Google" to
+   its right; `Label` changes the words before the name (null: the name alone) and `Class` adds the host's classes (M.AUTH-T135). Style `.ma-ext`,
+   `.ma-ext-icon` and `.ma-ext-google`, `-facebook`, `-github`, `-steam`.
+4. Optionally, `<MaLoginModal ButtonClass="btn" />` puts a sign-in button anywhere (a header, say) that opens a popup
+   with the provider buttons above the email-and-password form (M.AUTH-T134). It is an HTML popover, so it needs no
+   JavaScript; it uses MindAttic.Components' Modal classes (`ma-modal__dialog`, `__header`, `__title`, `__close`,
+   `__footer`); style its container `.ma-login-pop` and `.ma-login-pop::backdrop`. Footer links go in its child content.
+   Pass the app's own sign-up form as `<SignUp>` and the popup gains a "Create an account" panel (provider buttons over
+   that form) with links to switch between the two.
+5. Add the provider keys (CONFIGURATION.md, "External provider keys") and register each callback URL with its provider.
 
 How an identity finds its account: first by its stored link (provider + the provider's own stable user id, never the
 address); else by an address the provider has verified, which links that account; else, when `SignUpRole` is set, a

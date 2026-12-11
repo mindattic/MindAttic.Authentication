@@ -1,0 +1,72 @@
+@namespace MindAttic.Authentication.Components
+@inject NavigationManager Nav
+
+@* A sign-in button that opens a popup (M.AUTH-T134): the Google, Facebook, GitHub and Steam buttons (MaExternalSignIn,
+   only those switched on) above the email-and-password form (MaLogin). With SignUp content, a "Create an account" link
+   swaps to a second panel holding the app's own sign-up form (an app knows what a new account needs, e.g. a callsign).
+   Both panels are HTML popovers: no JavaScript, so it works on static and interactive pages and under a strict CSP;
+   Esc, the close button and a click outside close it, and opening one panel closes the other.
+   The button takes the host's own classes (ButtonClass), so it looks like the app's other buttons. The panels use
+   MindAttic.Components' Modal classes (ma-modal__dialog, __header, __title, __close, __footer), so an app that loads
+   web/components/Modal/modal.css gets its theme; each panel's container is .ma-login-pop (style its ::backdrop too). *@
+<button type="button" class="@ButtonClass" popovertarget="@Id">@ButtonText</button>
+<div id="@Id" popover="auto" class="ma-login-pop" role="dialog" aria-modal="true" aria-labelledby="@(Id + "-title")">
+    <div class="ma-modal__dialog">
+        <div class="ma-modal__header">
+            <span class="ma-modal__title" id="@(Id + "-title")">@Title</span>
+            <button type="button" class="ma-modal__close" popovertarget="@Id" popovertargetaction="hide" aria-label="Close">&times;</button>
+        </div>
+        <div class="ma-login-pop__body">
+            <MaExternalSignIn ReturnUrl="@Back" />
+            <MaLogin ReturnUrl="@Back" />
+        </div>
+        @if (SignUp is not null || ChildContent is not null)
+        {
+            <div class="ma-modal__footer">
+                @ChildContent
+                @if (SignUp is not null)
+                {
+                    <button type="button" class="ma-login-pop__switch" popovertarget="@(Id + "-signup")">@SignUpText</button>
+                }
+            </div>
+        }
+    </div>
+</div>
+@if (SignUp is not null)
+{
+    <div id="@(Id + "-signup")" popover="auto" class="ma-login-pop" role="dialog" aria-modal="true" aria-labelledby="@(Id + "-signup-title")">
+        <div class="ma-modal__dialog">
+            <div class="ma-modal__header">
+                <span class="ma-modal__title" id="@(Id + "-signup-title")">@SignUpTitle</span>
+                <button type="button" class="ma-modal__close" popovertarget="@(Id + "-signup")" popovertargetaction="hide" aria-label="Close">&times;</button>
+            </div>
+            <div class="ma-login-pop__body">
+                <MaExternalSignIn ReturnUrl="@Back" />
+                @SignUp
+            </div>
+            <div class="ma-modal__footer">
+                <button type="button" class="ma-login-pop__switch" popovertarget="@Id">@SignInText</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    /// <summary>The popover's element id; give each instance on a page its own. The sign-up panel is "{Id}-signup".</summary>
+    [Parameter] public string Id { get; set; } = "ma-login";
+    [Parameter] public string ButtonText { get; set; } = "Sign in";
+    /// <summary>The host's button classes, e.g. "btn ghost small".</summary>
+    [Parameter] public string? ButtonClass { get; set; }
+    [Parameter] public string Title { get; set; } = "Sign in";
+    /// <summary>Where to land after signing in. Default: the page the popup was opened on.</summary>
+    [Parameter] public string? ReturnUrl { get; set; }
+    /// <summary>Footer content of the sign-in panel, e.g. a "Forgot your password?" link.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>The app's own sign-up form. When set, the popup offers a second panel for it.</summary>
+    [Parameter] public RenderFragment? SignUp { get; set; }
+    [Parameter] public string SignUpTitle { get; set; } = "Create an account";
+    [Parameter] public string SignUpText { get; set; } = "No account? Create one";
+    [Parameter] public string SignInText { get; set; } = "Have an account? Sign in";
+
+    string Back => Internal.UrlSafety.LocalOrDefault(ReturnUrl ?? "/" + Nav.ToBaseRelativePath(Nav.Uri));
+}
