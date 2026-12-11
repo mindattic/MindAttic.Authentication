@@ -39,6 +39,9 @@ public static class AuthEndpoints
         // Opt-in external sign-in (M.AUTH-T131): 404 unless AddMindAtticExternalSignIn ran and the provider has its keys.
         group.MapGet("/external/done", ExternalDoneAsync);
         group.MapGet("/external/{provider}", ExternalChallenge);
+        // M.AUTH-T137: link a provider to the signed-in account, or unlink it (POST + antiforgery: never by a bare link).
+        group.MapPost("/external/{provider}/link", ExternalLinkAsync).RequireAuthorization();
+        group.MapPost("/external/{provider}/unlink", ExternalUnlinkAsync).RequireAuthorization();
         return endpoints;
     }
 
@@ -219,19 +222,57 @@ public static class AuthEndpoints
         var keys = http.RequestServices.GetService<ExternalProviderKeys>();
         var name = provider.ToLowerInvariant();
         if (keys is null || !keys.IsEnabled(name)) return Results.NotFound();
-        var scheme = name switch
-        {
-            ExternalProviderKeys.Google => MaSchemes.Google,
-            ExternalProviderKeys.Facebook => MaSchemes.Facebook,
-            ExternalProviderKeys.Steam => MaSchemes.Steam,
-            ExternalProviderKeys.Amazon => MaSchemes.Amazon,
-            _ => MaSchemes.GitHub,
-        };
         var back = UrlSafety.LocalOrDefault(returnUrl);
         var props = new AuthenticationProperties { RedirectUri = "/_ma-auth/external/done?returnUrl=" + Uri.EscapeDataString(back) };
         props.Items["ma_provider"] = name;
-        return Results.Challenge(props, [scheme]);
+        return Results.Challenge(props, [SchemeFor(name)]);
     }
+
+    /// <summary>
+    /// Starts a provider round-trip whose identity is linked to the signed-in account instead of signing in. The account
+    /// id rides in the handler's protected state, and <see cref="ExternalDoneAsync"/> links only when the same account is
+    /// still signed in when it comes back.
+    /// </summary>
+    private static async Task<IResult> ExternalLinkAsync(HttpContext http, IAntiforgery antiforgery, string provider)
+    {
+        if (!await ValidateAntiforgeryAsync(http, antiforgery)) return Results.BadRequest();
+        var keys = http.RequestServices.GetService<ExternalProviderKeys>();
+        var name = provider.ToLowerInvariant();
+        if (keys is null || !keys.IsEnabled(name)) return Results.NotFound();
+        if (!Guid.TryParse(http.User.FindFirst(MaClaims.UserId)?.Value, out var uid)) return Results.Redirect("/login");
+        var form = await http.Request.ReadFormAsync(http.RequestAborted);
+        var back = UrlSafety.LocalOrDefault(form["returnUrl"].ToString());
+        var props = new AuthenticationProperties { RedirectUri = "/_ma-auth/external/done?returnUrl=" + Uri.EscapeDataString(back) };
+        props.Items["ma_provider"] = name;
+        props.Items["ma_link"] = uid.ToString("N");
+        return Results.Challenge(props, [SchemeFor(name)]);
+    }
+
+    /// <summary>Unlinks the signed-in account's identity at a provider; back to returnUrl with <c>unlinked=</c> or <c>link_error=last</c>.</summary>
+    private static async Task<IResult> ExternalUnlinkAsync(HttpContext http, IAntiforgery antiforgery, string provider)
+    {
+        if (!await ValidateAntiforgeryAsync(http, antiforgery)) return Results.BadRequest();
+        var signIn = http.RequestServices.GetService<MaSvc.IExternalSignInService>();
+        if (signIn is null) return Results.NotFound();
+        if (!Guid.TryParse(http.User.FindFirst(MaClaims.UserId)?.Value, out var uid)) return Results.Redirect("/login");
+        var form = await http.Request.ReadFormAsync(http.RequestAborted);
+        var back = UrlSafety.LocalOrDefault(form["returnUrl"].ToString());
+        var name = provider.ToLowerInvariant();
+        var ok = await signIn.UnlinkAsync(uid, name, http.RequestAborted);
+        return Results.Redirect(ok ? AddQuery(back, "unlinked", name) : AddQuery(back, "link_error", "last"));
+    }
+
+    private static string SchemeFor(string provider) => provider switch
+    {
+        ExternalProviderKeys.Google => MaSchemes.Google,
+        ExternalProviderKeys.Facebook => MaSchemes.Facebook,
+        ExternalProviderKeys.Steam => MaSchemes.Steam,
+        ExternalProviderKeys.Amazon => MaSchemes.Amazon,
+        _ => MaSchemes.GitHub,
+    };
+
+    private static string AddQuery(string url, string key, string value) =>
+        $"{url}{(url.Contains('?') ? '&' : '?')}{key}={Uri.EscapeDataString(value)}";
 
     /// <summary>
     /// The provider handler has checked state and signed the outside identity into the short-lived external cookie: turn
@@ -257,8 +298,24 @@ public static class AuthEndpoints
             p.FindFirst(ClaimTypes.Email)?.Value,
             p.FindFirst(MaExternalClaims.EmailVerified)?.Value == "true",
             p.FindFirst(ClaimTypes.Name)?.Value);
-        var (ip, ua) = ClientInfo(http);
         var signIn = http.RequestServices.GetRequiredService<MaSvc.IExternalSignInService>();
+
+        if (ext.Properties.Items.TryGetValue("ma_link", out var linkTo) && linkTo is not null)
+        {
+            // Linking (M.AUTH-T137): only for the account that asked, and only if it is still the one signed in.
+            if (!Guid.TryParse(linkTo, out var target) || !Guid.TryParse(http.User.FindFirst(MaClaims.UserId)?.Value, out var current) || target != current)
+                return Results.Redirect(AddQuery(back, "link_error", "failed"));
+            var status = await signIn.LinkAsync(current, identity, http.RequestAborted);
+            return Results.Redirect(status switch
+            {
+                MaSvc.ExternalLinkStatus.Linked or MaSvc.ExternalLinkStatus.AlreadyLinked => AddQuery(back, "linked", provider),
+                MaSvc.ExternalLinkStatus.InUseElsewhere => AddQuery(back, "link_error", "elsewhere"),
+                MaSvc.ExternalLinkStatus.ProviderTaken => AddQuery(back, "link_error", "taken"),
+                _ => AddQuery(back, "link_error", "failed"),
+            });
+        }
+
+        var (ip, ua) = ClientInfo(http);
         var result = await signIn.SignInAsync(identity, ip, ua, http.RequestAborted);
 
         switch (result.Login.Status)

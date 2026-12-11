@@ -1,0 +1,57 @@
+@namespace MindAttic.Authentication.Components
+@using MindAttic.Authentication.Options
+@using MindAttic.Authentication.Services
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IServiceProvider Services
+@inject NavigationManager Nav
+
+@* The signed-in account's sign-in methods (M.AUTH-T137): one row per switched-on provider, with its logo and name, whether
+   it is linked, and a Link or Unlink button. Each button is a plain form POST (antiforgery) to /_ma-auth/external/{provider}/link
+   or /unlink, so it works in static and interactive pages; the endpoint comes back to ReturnUrl with linked=, unlinked=
+   or link_error= (elsewhere, taken, last, failed) for the page to show. Renders nothing when external sign-in is off.
+   Style .ma-links, .ma-link, .ma-link-{provider}, .ma-link-state; the icon reuses .ma-ext-icon. *@
+@if (_rows.Count > 0)
+{
+    <ul class="ma-links">
+        @foreach (var (provider, linked) in _rows)
+        {
+            var icon = MaProviderButton.Icons[provider];
+            <li class="@($"ma-link ma-link-{provider} ma-ext-{provider}")">
+                <svg class="ma-ext-icon" viewBox="0 0 24 24" width="32" height="32" aria-hidden="true" focusable="false"><path fill="currentColor" d="@icon.Path" /></svg>
+                <span class="ma-link-name">@icon.Name</span>
+                <span class="ma-link-state">@(linked is null ? "Not linked" : linked.Email is { } e ? $"Linked ({e})" : "Linked")</span>
+                <form method="post" action="@($"/_ma-auth/external/{provider}/{(linked is null ? "link" : "unlink")}")">
+                    <AntiforgeryToken />
+                    <input type="hidden" name="returnUrl" value="@Return" />
+                    <button type="submit" class="@ButtonClass">@(linked is null ? "Link" : "Unlink")</button>
+                </form>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    /// <summary>Local path to come back to. Default: the current page.</summary>
+    [Parameter] public string? ReturnUrl { get; set; }
+    /// <summary>Classes for the Link and Unlink buttons.</summary>
+    [Parameter] public string? ButtonClass { get; set; }
+
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+
+    List<(string Provider, ExternalLinkInfo? Linked)> _rows = [];
+
+    string Return => Internal.UrlSafety.LocalOrDefault(ReturnUrl ?? "/" + Nav.ToBaseRelativePath(Nav.Uri).Split('?')[0]);
+
+    protected override async Task OnInitializedAsync()
+    {
+        var keys = Services.GetService(typeof(ExternalProviderKeys)) as ExternalProviderKeys;
+        var signIn = Services.GetService(typeof(IExternalSignInService)) as IExternalSignInService;
+        if (keys is null || signIn is null || AuthState is null) return;
+        var user = (await AuthState).User;
+        if (!Guid.TryParse(user.FindFirst(MaClaims.UserId)?.Value, out var uid)) return;
+        var linked = await signIn.LinkedAsync(uid);
+        _rows = ExternalProviderKeys.Known.Where(keys.IsEnabled)
+            .Select(p => (p, linked.FirstOrDefault(l => l.Provider == p)))
+            .ToList();
+    }
+}

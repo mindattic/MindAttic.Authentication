@@ -168,7 +168,14 @@ claims (`amr` = `ext` and the provider name), MFA step-up and audit entries.
    `__footer`); style its container `.ma-login-pop` and `.ma-login-pop::backdrop`. Footer links go in its child content.
    Pass the app's own sign-up form as `<SignUp>` and the popup gains a "Create an account" panel (provider buttons over
    that form) with links to switch between the two.
-5. Add the provider keys (CONFIGURATION.md, "External provider keys") and register each callback URL with its provider.
+5. Optionally, `<MaLinkedSignIns ButtonClass="btn" />` on the account page lists each switched-on provider with Link or
+   Unlink (M.AUTH-T137). Link is a POST (`/_ma-auth/external/{provider}/link`, antiforgery) that runs the provider
+   round-trip and attaches that identity to the signed-in account, so a provider with no address (Steam), or one under
+   a different address, can sign in to an existing account. It comes back with `?linked={provider}`, or
+   `?link_error=elsewhere` (that identity already signs in to another account), `taken` (the account already has a
+   different identity there) or `failed`. Unlink (`/unlink`) answers `?unlinked={provider}`, or `?link_error=last` when
+   it would leave an account with no address and no other linked identity, i.e. no way back in.
+6. Add the provider keys (CONFIGURATION.md, "External provider keys") and register each callback URL with its provider.
 
 How an identity finds its account: first by its stored link (provider + the provider's own stable user id, never the
 address); else by an address the provider has verified, which links that account; else, when `SignUpRole` is set, a
