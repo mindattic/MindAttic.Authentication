@@ -6,12 +6,12 @@
 @* One provider's sign-in button (M.AUTH-T135): its icon and its name, as a plain link to /_ma-auth/external/{provider},
    which owns the sign-in. Renders nothing while that provider is switched off. Every button is the same shape; the
    host styles .ma-ext and .ma-ext-{provider} (or passes its own classes in Class).
-   Icons: Simple Icons (CC0 1.0, simpleicons.org), each a single 24x24 path in currentColor drawn at 64x64, so they match in size.
+   Icons: Simple Icons (CC0 1.0, simpleicons.org), each a single 24x24 path in currentColor drawn at 32x32, so they match in size.
    The named wrappers (MaGoogleButton, MaFacebookButton, MaGitHubButton, MaSteamButton) are this with Provider set. *@
 @if (Enabled && Icons.TryGetValue(Provider, out var icon))
 {
-    <a class="@($"ma-ext ma-ext-{Provider} {Class}".TrimEnd())" href="@Href" rel="nofollow" aria-label="@($"Sign in with {icon.Name}")">
-        <svg class="ma-ext-icon" viewBox="0 0 24 24" width="64" height="64" aria-hidden="true" focusable="false"><path fill="currentColor" d="@icon.Path" /></svg>
+    <a class="@($"ma-ext ma-ext-{Provider} {Class}".TrimEnd())" href="@Href" rel="nofollow" aria-label="@(Label is null ? $"Sign in with {icon.Name}" : null)">
+        <svg class="ma-ext-icon" viewBox="0 0 24 24" width="32" height="32" aria-hidden="true" focusable="false"><path fill="currentColor" d="@icon.Path" /></svg>
         <span>@(Label is null ? icon.Name : $"{Label} {icon.Name}")</span>
     </a>
 }
@@ -21,8 +21,8 @@
     [Parameter, EditorRequired] public string Provider { get; set; } = "";
     /// <summary>Local path to land on after sign-in. Default: the current page.</summary>
     [Parameter] public string? ReturnUrl { get; set; }
-    /// <summary>Text before the service name ("Continue with" gives "Continue with Google"). Default: the name alone, under the logo.</summary>
-    [Parameter] public string? Label { get; set; } = null;
+    /// <summary>Text before the service name, to the right of the logo. Default "Sign in with" gives "Sign in with Google"; null shows the name alone.</summary>
+    [Parameter] public string? Label { get; set; } = "Sign in with";
     /// <summary>Extra classes for the host's own button look.</summary>
     [Parameter] public string? Class { get; set; }
 

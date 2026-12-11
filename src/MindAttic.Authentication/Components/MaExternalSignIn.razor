@@ -18,7 +18,7 @@
     /// <summary>Local path to land on after sign-in. Default: the current page.</summary>
     [Parameter] public string? ReturnUrl { get; set; }
     /// <summary>Text before each provider's name.</summary>
-    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Label { get; set; } = "Sign in with";
 
     List<string> _providers = [];
 
