@@ -18,7 +18,7 @@
         </div>
         <div class="ma-login-pop__body">
             <MaExternalSignIn ReturnUrl="@Back" />
-            <MaLogin ReturnUrl="@Back" />
+            <MaLogin ReturnUrl="@Back" UserNameLabel="@UserNameLabel" />
         </div>
         @if (SignUp is not null || ChildContent is not null)
         {
@@ -26,7 +26,7 @@
                 @ChildContent
                 @if (SignUp is not null)
                 {
-                    <button type="button" class="ma-login-pop__switch" popovertarget="@(Id + "-signup")">@SignUpText</button>
+                    <button type="button" class="ma-login-pop__switch" popovertarget="@(Id + "-signup")" popovertargetaction="show">@SignUpText</button>
                 }
             </div>
         }
@@ -45,7 +45,8 @@
                 @SignUp
             </div>
             <div class="ma-modal__footer">
-                <button type="button" class="ma-login-pop__switch" popovertarget="@Id">@SignInText</button>
+                @* The sign-up panel opens over the sign-in one (a nested popover): closing it goes back. *@
+                <button type="button" class="ma-login-pop__switch" popovertarget="@(Id + "-signup")" popovertargetaction="hide">@SignInText</button>
             </div>
         </div>
     </div>
@@ -58,6 +59,8 @@
     /// <summary>The host's button classes, e.g. "btn ghost small".</summary>
     [Parameter] public string? ButtonClass { get; set; }
     [Parameter] public string Title { get; set; } = "Sign in";
+    /// <summary>The sign-in form's first label (MaLogin.UserNameLabel), e.g. "Email".</summary>
+    [Parameter] public string UserNameLabel { get; set; } = "Username";
     /// <summary>Where to land after signing in. Default: the page the popup was opened on.</summary>
     [Parameter] public string? ReturnUrl { get; set; }
     /// <summary>Footer content of the sign-in panel, e.g. a "Forgot your password?" link.</summary>

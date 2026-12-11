@@ -12,7 +12,7 @@
     }
 
     <label class="ma-auth-field">
-        <span>Username</span>
+        <span>@UserNameLabel</span>
         <input name="userName" autocomplete="username" autocapitalize="none" spellcheck="false" required />
     </label>
     <label class="ma-auth-field">
@@ -27,4 +27,6 @@
     [Parameter] public string? ReturnUrl { get; set; }
     /// <summary>Show the generic failure message (e.g. bound to <c>?error=1</c>).</summary>
     [Parameter] public bool Error { get; set; }
+    /// <summary>The first field's label, for apps whose accounts sign in with an email address.</summary>
+    [Parameter] public string UserNameLabel { get; set; } = "Username";
 }
