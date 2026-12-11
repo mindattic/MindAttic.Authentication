@@ -19,12 +19,17 @@ public static class AuthModel
     /// <summary>Fingerprint of the OPT-IN organization tables (<see cref="ApplyMindAtticOrganizationConfiguration"/>).</summary>
     public const string OrganizationModelFingerprint = "auth-org-v2";
 
+    /// <summary>Fingerprint of the OPT-IN external sign-in table (<see cref="ApplyMindAtticExternalLoginConfiguration"/>).</summary>
+    public const string ExternalLoginModelFingerprint = "auth-ext-v1";
+
     /// <param name="b">The model builder.</param>
     /// <param name="schema">Schema for every table (default <c>auth</c>).</param>
     /// <param name="organizations">True to also apply the opt-in organization tables (see <see cref="ApplyMindAtticOrganizationConfiguration"/>).</param>
-    public static ModelBuilder ApplyMindAtticAuthConfiguration(this ModelBuilder b, string schema = DefaultSchema, bool organizations = false)
+    /// <param name="externalLogins">True to also apply the opt-in external sign-in table (see <see cref="ApplyMindAtticExternalLoginConfiguration"/>).</param>
+    public static ModelBuilder ApplyMindAtticAuthConfiguration(this ModelBuilder b, string schema = DefaultSchema, bool organizations = false, bool externalLogins = false)
     {
         if (organizations) b.ApplyMindAtticOrganizationConfiguration(schema);
+        if (externalLogins) b.ApplyMindAtticExternalLoginConfiguration(schema);
         b.Entity<AuthUser>(e =>
         {
             e.ToTable("AuthUsers", schema);
@@ -171,6 +176,26 @@ public static class AuthModel
             e.Property(x => x.Detail).HasMaxLength(256);
         });
 
+        return b;
+    }
+
+    /// <summary>
+    /// The opt-in external sign-in table (M.AUTH-T131): one row per account per provider identity, unique on
+    /// (Provider, ProviderKey). Requires the core model in the same context for the user foreign key.
+    /// </summary>
+    public static ModelBuilder ApplyMindAtticExternalLoginConfiguration(this ModelBuilder b, string schema = DefaultSchema)
+    {
+        b.Entity<AuthExternalLogin>(e =>
+        {
+            e.ToTable("AuthExternalLogins", schema);
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.Provider, x.ProviderKey }).IsUnique();
+            e.HasIndex(x => new { x.UserId, x.Provider }).IsUnique();
+            e.Property(x => x.Provider).HasMaxLength(32).IsRequired();
+            e.Property(x => x.ProviderKey).HasMaxLength(256).IsRequired();
+            e.Property(x => x.Email).HasMaxLength(256);
+            e.HasOne<AuthUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
         return b;
     }
 }

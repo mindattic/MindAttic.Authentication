@@ -36,6 +36,9 @@ public static class AuthEndpoints
         // Opt-in organizations (M.AUTH-T35): the invitee sets a password, or an existing account takes the invitation.
         group.MapPost("/invite/accept", InviteAcceptAsync);
         group.MapPost("/invite/accept-existing", InviteAcceptExistingAsync).RequireAuthorization();
+        // Opt-in external sign-in (M.AUTH-T131): 404 unless AddMindAtticExternalSignIn ran and the provider has its keys.
+        group.MapGet("/external/done", ExternalDoneAsync);
+        group.MapGet("/external/{provider}", ExternalChallenge);
         return endpoints;
     }
 
@@ -208,6 +211,66 @@ public static class AuthEndpoints
         // The membership claim is baked at sign-in and the account's stamp was rotated: end this session and sign in again.
         await http.SignOutAsync(MaSchemes.Cookie);
         return Results.Redirect("/login?invite=ok");
+    }
+
+    /// <summary>Starts the provider round-trip. A GET so a plain link works; the provider's state check guards the return.</summary>
+    private static IResult ExternalChallenge(HttpContext http, string provider, string? returnUrl)
+    {
+        var keys = http.RequestServices.GetService<ExternalProviderKeys>();
+        var name = provider.ToLowerInvariant();
+        if (keys is null || !keys.IsEnabled(name)) return Results.NotFound();
+        var scheme = name switch
+        {
+            ExternalProviderKeys.Google => MaSchemes.Google,
+            ExternalProviderKeys.Facebook => MaSchemes.Facebook,
+            ExternalProviderKeys.Steam => MaSchemes.Steam,
+            _ => MaSchemes.GitHub,
+        };
+        var back = UrlSafety.LocalOrDefault(returnUrl);
+        var props = new AuthenticationProperties { RedirectUri = "/_ma-auth/external/done?returnUrl=" + Uri.EscapeDataString(back) };
+        props.Items["ma_provider"] = name;
+        return Results.Challenge(props, [scheme]);
+    }
+
+    /// <summary>
+    /// The provider handler has checked state and signed the outside identity into the short-lived external cookie: turn
+    /// it into a real session (or an MFA step-up) through <see cref="MaSvc.IExternalSignInService"/>, and drop the cookie.
+    /// </summary>
+    private static async Task<IResult> ExternalDoneAsync(
+        HttpContext http, IOptions<AuthSessionOptions> sessionOptions, TimeProvider clock, string? returnUrl)
+    {
+        var keys = http.RequestServices.GetService<ExternalProviderKeys>();
+        if (keys is null) return Results.NotFound();
+        var options = http.RequestServices.GetRequiredService<IOptions<AuthExternalOptions>>().Value;
+        var back = UrlSafety.LocalOrDefault(returnUrl);
+
+        var ext = await http.AuthenticateAsync(MaSchemes.External);
+        await http.SignOutAsync(MaSchemes.External);
+        if (!ext.Succeeded || ext.Principal is null || ext.Properties is null
+            || !ext.Properties.Items.TryGetValue("ma_provider", out var provider) || provider is null || !keys.IsEnabled(provider))
+            return Results.Redirect(options.FailurePath);
+
+        var p = ext.Principal;
+        var identity = new MaSvc.ExternalIdentity(provider,
+            p.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "",
+            p.FindFirst(ClaimTypes.Email)?.Value,
+            p.FindFirst(MaExternalClaims.EmailVerified)?.Value == "true",
+            p.FindFirst(ClaimTypes.Name)?.Value);
+        var (ip, ua) = ClientInfo(http);
+        var signIn = http.RequestServices.GetRequiredService<MaSvc.IExternalSignInService>();
+        var result = await signIn.SignInAsync(identity, ip, ua, http.RequestAborted);
+
+        switch (result.Login.Status)
+        {
+            case MaSvc.LoginStatus.Success:
+                await SignInCookieAsync(http, result.Login, sessionOptions.Value, clock);
+                return Results.Redirect(result.IsNewAccount && options.NewUserPath is not null ? WithReturn(options.NewUserPath, back) : back);
+            case MaSvc.LoginStatus.MfaRequired:
+                await SignInMfaPendingAsync(http, result.Login.UserId!.Value, clock);
+                return Results.Redirect(WithReturn("/mfa", back));
+            default:
+                return Results.Redirect(options.FailurePath);
+        }
     }
 
     private static async Task<bool> ValidateAntiforgeryAsync(HttpContext http, IAntiforgery antiforgery)

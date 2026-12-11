@@ -144,3 +144,26 @@ Run a one-time data migration mapping your old user rows → `AuthUser`, carryin
 `LegacyHashScheme = "bcrypt"` (or `"sha256"`), so they upgrade to Argon2id+pepper on next login. Force a
 reset for any known-bad/hardcoded/dormant accounts. Map your old admin role onto `MaRoles.Admin` (the one
 canonical admin role name; the library has no option to rename it).
+
+## 8. Optional: Google, Facebook, GitHub and Steam sign-in
+
+External sign-in (M.AUTH-T131) puts each provider on the same footing as a password: it ends in the same session row,
+claims (`amr` = `ext` and the provider name), MFA step-up and audit entries.
+
+1. Have the DbContext implement `IExternalLoginDataContext` (`DbSet<AuthExternalLogin> AuthExternalLogins`), apply
+   `ApplyMindAtticAuthConfiguration(externalLogins: true)` and add a migration (table `auth.AuthExternalLogins`,
+   fingerprint `AuthModel.ExternalLoginModelFingerprint`).
+2. After `AddMindAtticAuthentication`, call
+   `builder.Services.AddMindAtticExternalSignIn<AppDbContext>(builder.Configuration, o => { o.SignUpRole = "User"; o.NewUserPath = "/welcome"; });`
+   `MapMindAtticAuthEndpoints` already maps `/_ma-auth/external/{provider}` and `/_ma-auth/external/done`.
+3. Put `<MaExternalSignIn ReturnUrl="@ReturnUrl" />` on the sign-in (and sign-up) page. It renders one same-size
+   button per switched-on provider (icons: Simple Icons, CC0) and nothing when none is on; style `.ma-ext`,
+   `.ma-ext-google`, `.ma-ext-facebook`, `.ma-ext-github`, `.ma-ext-steam`.
+4. Add the provider keys (CONFIGURATION.md, "External provider keys") and register each callback URL with its provider.
+
+How an identity finds its account: first by its stored link (provider + the provider's own stable user id, never the
+address); else by an address the provider has verified, which links that account; else, when `SignUpRole` is set, a
+new account is made, keeping the address only if verified (Steam gives none). A new account has a random password no
+one knows, so the owner can set one later through reset once it has an address. An account holds at most one identity
+per provider; no provider token is stored. Deleting the account deletes its links (cascade).
+

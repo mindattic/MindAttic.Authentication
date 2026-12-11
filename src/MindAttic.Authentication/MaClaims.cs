@@ -37,4 +37,8 @@ public static class MaSchemes
     public const string Cookie = "MindAttic.Auth";
     /// <summary>Short-lived scheme holding a password-verified but pre-MFA principal. Grants no app access.</summary>
     public const string MfaPending = "MindAttic.MfaPending";
+    /// <summary>Short-lived scheme holding who an outside provider says signed in, until /_ma-auth/external/done turns it into a session.</summary>
+    public const string External = "MindAttic.External";
+    /// <summary>The provider handlers' scheme names (opt-in external sign-in).</summary>
+    public const string Google = "MindAttic.Google", Facebook = "MindAttic.Facebook", GitHub = "MindAttic.GitHub", Steam = "MindAttic.Steam";
 }

@@ -216,7 +216,12 @@ public sealed class AuthenticationService(
         return true;
     }
 
-    private async Task<Guid> CreateSessionAsync(AuthUser user, string sourceIp, string userAgent, DateTime now, CancellationToken ct)
+    private Task<Guid> CreateSessionAsync(AuthUser user, string sourceIp, string userAgent, DateTime now, CancellationToken ct) =>
+        CreateSessionAsync(db, _session, alerts, user, sourceIp, userAgent, now, ct);
+
+    /// <summary>Opens a session row (and sends the new-device alert); shared with external sign-in.</summary>
+    internal static async Task<Guid> CreateSessionAsync(IAuthDataContext db, AuthSessionOptions _session, IAuthSecurityAlerts? alerts,
+        AuthUser user, string sourceIp, string userAgent, DateTime now, CancellationToken ct)
     {
         var ipHash = AuthKeys.HashHex(AuthKeys.CanonicalizeIp(sourceIp));
         var ua = Trunc(userAgent, 512);
@@ -259,9 +264,9 @@ public sealed class AuthenticationService(
             await alerts.NotifyAsync(user, SecurityAlertKind.AccountLocked, userAgent, ct: ct);
     }
 
-    private static string Trunc(string? s, int max) => string.IsNullOrEmpty(s) ? "" : (s.Length <= max ? s : s[..max]);
+    internal static string Trunc(string? s, int max) => string.IsNullOrEmpty(s) ? "" : (s.Length <= max ? s : s[..max]);
 
-    private static IReadOnlyList<Claim> BuildClaims(AuthUser user, Guid sessionId, string[] amr)
+    internal static IReadOnlyList<Claim> BuildClaims(AuthUser user, Guid sessionId, string[] amr)
     {
         var claims = new List<Claim>
         {

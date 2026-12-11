@@ -98,6 +98,27 @@ Read only when the host calls `AddMindAtticOrganizations`; the host's configure 
 | `MaxBulkRows` | `200` | Per CSV upload. |
 | `AccountRole` | `User` | Library role of accounts created by accepting. |
 
+## `MindAttic:Auth:External` (`AuthExternalOptions`, opt-in)
+
+Read only when the host calls `AddMindAtticExternalSignIn` (M.AUTH-T131); the host's configure callback runs after binding.
+
+| Key | Default | Notes |
+|---|---|---|
+| `SignUpRole` | `null` | Role of an account made by a first external sign-in. Empty: external sign-in only reaches accounts that already exist. |
+| `NewUserPath` | `null` | Local page a brand-new account lands on (with `?returnUrl=`), e.g. one asking for a display name. Empty: the return URL. |
+| `FailurePath` | `/login?error=external` | Where a cancelled or failed external sign-in lands. |
+
+## External provider keys — `MindAttic:Vault:External:<provider>` (secrets, opt-in)
+
+A provider is on only when its keys are present; otherwise it has no handler, no button and its endpoints answer 404.
+
+| Provider | Keys | Callback URL to register with the provider |
+|---|---|---|
+| `google` | `clientId`, `clientSecret` (Google Cloud Console, OAuth client, Web application) | `https://<site>/_ma-auth/signin-google` |
+| `facebook` | `clientId` (App ID), `clientSecret` (App Secret) | `https://<site>/_ma-auth/signin-facebook` |
+| `github` | `clientId`, `clientSecret` (GitHub, Developer settings, OAuth Apps) | `https://<site>/_ma-auth/signin-github` |
+| `steam` | `enabled` = `true`; optional `apiKey` (Steam Web API key, adds the Steam name) | none: Steam OpenID returns to `https://<site>/_ma-auth/signin-steam` and needs no registration |
+
 ## Auth email — `MindAttic:Vault:Notifications:email` (optional)
 
 MindAttic.Vault `Notifications` format, shared with MindAttic.Psst. Dev: `%APPDATA%\MindAttic\Notifications\providers.json`.
