@@ -207,3 +207,4 @@ Dependency-ordered toward the headline goal (one hardened engine for every consu
 | M.AUTH-T135 | 2026-12-11 | feature | closed | One reusable button component per provider (MaGoogleButton, MaFacebookButton, MaGitHubButton, MaSteamButton): icon and service name, same size, usable alone or through MaExternalSignIn | — |
 | M.AUTH-T136 | 2026-12-11 | feature | closed | Sign in with Amazon (Login with Amazon, OAuth 2.0 + PKCE): MaAmazonButton, keys under MindAttic:Vault:External:amazon | — |
 | M.AUTH-T137 | 2026-12-11 | feature | closed | Link and unlink a provider while signed in: POST /_ma-auth/external/{provider}/link and /unlink (antiforgery), IExternalSignInService.LinkAsync/UnlinkAsync/LinkedAsync, MaLinkedSignIns component; never unlink the last way in | — |
+| M.AUTH-T138 | 2026-12-23 | fix | closed | docs/overview.md: links with code in their text still point from the repo root (docs/docs/...), so they are broken | c9f2075 |
