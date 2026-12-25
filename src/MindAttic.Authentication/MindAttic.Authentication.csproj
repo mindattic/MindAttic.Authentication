@@ -25,8 +25,10 @@
          and each real box now carries autocomplete="off" and its own name.
          9.2.2: Deleted MaMfaSetup.razor.css (M.AUTH-T62): it never loaded in a host app that doesn't
          link Blazor's generated scoped-CSS bundle (Gadfly links every stylesheet by hand and doesn't),
-         so the boxes rendered full-width and stacked with no layout at all. Inline styles instead. -->
-    <Version>9.6.1</Version>
+         so the boxes rendered full-width and stacked with no layout at all. Inline styles instead.
+         9.7.0: IInvitationAcceptGate (M.AUTH-T38): a host can refuse an invitation being accepted, with its own message on
+         the accept page. Hosts that register none are unaffected. -->
+    <Version>9.7.0</Version>
     <RootNamespace>MindAttic.Authentication</RootNamespace>
     <!-- Maximally-secure, Vault-backed authentication for the MindAttic ecosystem.
          OWASP ASVS L2/L3 · NIST SP 800-63B AAL2. -->

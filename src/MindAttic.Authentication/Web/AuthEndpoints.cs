@@ -3,6 +3,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
@@ -195,7 +196,16 @@ public static class AuthEndpoints
         // No auto-login (like reset): the invitee signs in fresh, which also routes them through MFA enrollment when their role requires it.
         return Results.Redirect(result.Ok
             ? "/login?invite=ok"
-            : $"{inviteOptions.Value.AcceptPath}?error=1&token={Uri.EscapeDataString(token)}");
+            : AcceptPageAfterFailure(http, inviteOptions.Value, token, result));
+    }
+
+    /// <summary>Back to the accept page, carrying the host's own refusal message (encrypted) when there is one. Every other failure looks the same.</summary>
+    private static string AcceptPageAfterFailure(HttpContext http, AuthInvitationOptions options, string token, MaSvc.AcceptInviteResult result)
+    {
+        var url = $"{options.AcceptPath}?error=1&token={Uri.EscapeDataString(token)}";
+        if (!result.RefusedByHost || string.IsNullOrWhiteSpace(result.Error)) return url;
+        var refusal = InvitationRefusal.Protect(http.RequestServices.GetRequiredService<IDataProtectionProvider>(), token, result.Error);
+        return $"{url}&{InvitationRefusal.QueryKey}={Uri.EscapeDataString(refusal)}";
     }
 
     private static async Task<IResult> InviteAcceptExistingAsync(
@@ -210,7 +220,7 @@ public static class AuthEndpoints
         var (ip, ua) = ClientInfo(http);
         var result = await invitations.AcceptExistingAsync(token, uid, ip, ua, http.RequestAborted);
         await TimingFloor.EnforceAsync(start);
-        if (!result.Ok) return Results.Redirect($"{inviteOptions.Value.AcceptPath}?error=1&token={Uri.EscapeDataString(token)}");
+        if (!result.Ok) return Results.Redirect(AcceptPageAfterFailure(http, inviteOptions.Value, token, result));
         // The membership claim is baked at sign-in and the account's stamp was rotated: end this session and sign in again.
         await http.SignOutAsync(MaSchemes.Cookie);
         return Results.Redirect("/login?invite=ok");

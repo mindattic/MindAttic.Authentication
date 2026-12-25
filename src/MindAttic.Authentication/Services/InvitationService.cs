@@ -36,6 +36,8 @@ public sealed record AcceptInviteResult(bool Ok, string? Error)
     public const string Generic = "This invitation is invalid or has expired, or the details were rejected.";
     public static AcceptInviteResult Success { get; } = new(true, null);
     public static AcceptInviteResult Fail(string? error = null) => new(false, error ?? Generic);
+    /// <summary>True when <see cref="Error"/> is the host's own message (<see cref="IInvitationAcceptGate"/>), which the accept page shows.</summary>
+    public bool RefusedByHost { get; init; }
 }
 
 /// <summary>
@@ -43,7 +45,8 @@ public sealed record AcceptInviteResult(bool Ok, string? Error)
 /// HMAC-SHA256 (Vault key, domain-separated from reset tokens). The caller's authorization decides who may invite; this service
 /// enforces role validity, owner protection, caps and audit. Creating or re-sending an invitation reports the same outcome whether
 /// or not the address already has an account (the inviter learns nothing about outside accounts); the accept side answers every
-/// failure with one generic message and, like the reset flow, never signs the invitee in.
+/// failure with one generic message and, like the reset flow, never signs the invitee in. The one exception is a refusal by the
+/// host's own <see cref="IInvitationAcceptGate"/>, whose message reaches only the holder of a valid link.
 /// </summary>
 public interface IInvitationService
 {
@@ -74,7 +77,8 @@ public sealed class InvitationService(
     IOptions<AuthInvitationOptions> inviteOptions,
     IOptions<AuthResetOptions> resetOptions,
     TimeProvider clock,
-    ILogger<InvitationService> logger) : IInvitationService
+    ILogger<InvitationService> logger,
+    IInvitationAcceptGate? acceptGate = null) : IInvitationService
 {
     private readonly AuthOrganizationOptions _org = orgOptions.Value;
     private readonly AuthInvitationOptions _o = inviteOptions.Value;
@@ -248,6 +252,8 @@ public sealed class InvitationService(
         var policyResult = await policy.ValidateAsync(password ?? "", null, ct);
         if (!policyResult.Ok) return AcceptInviteResult.Fail(policyResult.Reason);
 
+        if (await AskHostAsync(inv, null, sourceIp, userAgent, ct) is { } refusal) return refusal;
+
         var now = clock.GetUtcNow().UtcDateTime;
         var hash = hasher.Hash(password!);
         var user = new AuthUser
@@ -291,11 +297,14 @@ public sealed class InvitationService(
         // The invitation is for an email address: only the account holding that address may take it.
         if (user is null || user.NormalizedEmail != inv.NormalizedEmail) return await FailAsync(signedInUserId, sourceIp, userAgent, ct);
 
-        var now = clock.GetUtcNow().UtcDateTime;
         // An invitation never changes an active owner's role (owner protection and the last-owner rule live in OrganizationService).
         var current = await db.AuthMemberships.AsNoTracking().FirstOrDefaultAsync(m => m.OrganizationId == inv.OrganizationId && m.UserId == user.Id, ct);
         if (current is { IsActive: true } && _org.IsOwnerRole(current.Role) && !string.Equals(current.Role, inv.Role, StringComparison.Ordinal))
             return await FailAsync(signedInUserId, sourceIp, userAgent, ct);
+
+        if (await AskHostAsync(inv, user.Id, sourceIp, userAgent, ct) is { } refusal) return refusal;
+
+        var now = clock.GetUtcNow().UtcDateTime;
         if (!await ClaimAsync(inv.Id, user.Id, now, ct)) return await FailAsync(signedInUserId, sourceIp, userAgent, ct);
         try
         {
@@ -324,6 +333,26 @@ public sealed class InvitationService(
     }
 
     // ---- internals --------------------------------------------------------------------------------------------
+
+    /// <summary>Null when the host has no gate or allows it; otherwise the refusal. Fails closed: a gate that throws refuses with the generic message.</summary>
+    private async Task<AcceptInviteResult?> AskHostAsync(AuthInvitation inv, Guid? existingUserId, string sourceIp, string userAgent, CancellationToken ct)
+    {
+        if (acceptGate is null) return null;
+        string? message = null;
+        try
+        {
+            var decision = await acceptGate.CheckAsync(new(inv.OrganizationId, inv.Role, existingUserId), ct);
+            if (decision.Allowed) return null;
+            message = decision.Message;
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            logger.LogError(ex, "The host's invitation accept gate failed for invitation {InvitationId}; refusing.", inv.Id);
+        }
+        await audit.WriteAsync(new AuthAuditEntry(AuthEventType.Invitation, AuthOutcome.Failure, AuthReasonCode.PolicyRejected,
+            existingUserId, SourceIpRaw: sourceIp, UserAgent: userAgent), ct);
+        return string.IsNullOrWhiteSpace(message) ? AcceptInviteResult.Fail() : AcceptInviteResult.Fail(message.Trim()) with { RefusedByHost = true };
+    }
 
     private async Task<AcceptInviteResult> FailAsync(Guid? userId, string sourceIp, string userAgent, CancellationToken ct)
     {

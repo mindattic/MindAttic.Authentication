@@ -82,6 +82,33 @@ password reset works. The same `AddMindAtticOrganizations` call registers it, an
    `SendSecurityAlertAsync`, so an existing host sender keeps compiling; the SMTP and logging senders override it, and
    the logging sender prints the link in development).
 
+### Refusing an acceptance (M.AUTH-T38, 9.7.0)
+
+A host that limits members (for example, seats on a plan) registers an `IInvitationAcceptGate`:
+
+```csharp
+public sealed class SeatGate(ISeats seats) : IInvitationAcceptGate
+{
+    public async Task<InvitationAcceptDecision> CheckAsync(InvitationAcceptRequest request, CancellationToken ct = default) =>
+        await seats.HasFreeSeatAsync(request.OrganizationId, request.ExistingUserId, ct)
+            ? InvitationAcceptDecision.Allow
+            : InvitationAcceptDecision.Refuse("This organization has no free seat. Ask its owner to add one, then try again.");
+}
+
+services.AddScoped<IInvitationAcceptGate, SeatGate>();
+```
+
+- It is asked on both accept paths, after the link and the invitee's details have proven valid and before anything is
+  written. A refusal creates no account or membership, and the invitation stays open.
+- `ExistingUserId` is set when a signed-in account accepts. That account may already be a member, whose role the
+  invitation only changes.
+- `MaAcceptInvitation` shows the message (plain text, up to 500 characters); the host's page needs no change. A gate that
+  throws, or refuses with a blank message, gives the generic failure. With no gate registered nothing changes.
+- **It is a check, not a lock.** Two people taking the last seat at once can both pass it, so the host must still enforce
+  the limit when the membership is saved, by failing with a `DbUpdateException`. The loser sees the generic message and
+  their invitation stays open.
+- The gate must only read: it may share the request's `DbContext`.
+
 ### Security properties
 
 - **Token**: 256-bit CSPRNG, base64url in the link, stored only as HMAC-SHA256 under the existing `reset-token-key` Vault
@@ -90,7 +117,9 @@ password reset works. The same `AddMindAtticOrganizations` call registers it, an
   (`TtlHours`, default 72) runs from each send; resending issues a fresh token and the old link stops working.
 - **Anti-enumeration**: creating or re-sending an invitation gives the inviter the same outcome whether or not the address
   already has an account. On the accept side every failure (unknown, used, revoked, expired, wrong account, policy-rejected
-  username) returns one generic message and the endpoint applies the uniform timing floor.
+  username) returns one generic message and the endpoint applies the uniform timing floor. Only a host's own refusal
+  (`IInvitationAcceptGate`) has its own message, and only for the holder of a live link; it travels in the redirect
+  encrypted, for 10 minutes and tied to that token, so a crafted link can't put words on the page.
 - **Caps**: per invitation `MaxSendsPerInvitation` (5) and `MinResendIntervalSeconds` (60); per organization
   `MaxInvitationsPerOrganizationPerHour` (500); bulk `MaxBulkRows`.
 - **No auto-login**: like reset, the invitee signs in fresh. The new account is created with the chosen password and
@@ -106,4 +135,4 @@ password reset works. The same `AddMindAtticOrganizations` call registers it, an
 ### Endpoints
 
 `POST /_ma-auth/invite/accept` (token, optional userName, newPassword) redirects to `/login?invite=ok`, or back to the accept
-page with `?error=1`. `POST /_ma-auth/invite/accept-existing` (token) requires authorization. Both validate antiforgery.
+page with `?error=1` (plus an encrypted `refusal` when the host's gate refused). `POST /_ma-auth/invite/accept-existing` (token) requires authorization. Both validate antiforgery.

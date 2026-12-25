@@ -33,7 +33,18 @@ public sealed class InvitationServiceTests
         public required FakeAuditWriter Audit;
     }
 
-    private static async Task<Fx> New(Action<AuthInvitationOptions>? configure = null)
+    private sealed class Gate(Func<InvitationAcceptRequest, InvitationAcceptDecision> answer) : IInvitationAcceptGate
+    {
+        public Func<InvitationAcceptRequest, InvitationAcceptDecision> Answer { get; set; } = answer;
+        public List<InvitationAcceptRequest> Asked { get; } = [];
+        public Task<InvitationAcceptDecision> CheckAsync(InvitationAcceptRequest request, CancellationToken ct = default)
+        {
+            Asked.Add(request);
+            return Task.FromResult(Answer(request));
+        }
+    }
+
+    private static async Task<Fx> New(Action<AuthInvitationOptions>? configure = null, IInvitationAcceptGate? gate = null)
     {
         var db = TestOrgDbContext.NewInMemory();
         var clock = FixedClock.AtUtcNow();
@@ -43,9 +54,83 @@ public sealed class InvitationServiceTests
         var email = new CapturingSender();
         var audit = new FakeAuditWriter();
         var svc = new InvitationService(db, Build.Hasher(), new FakePasswordPolicy(), new FakeAuthSecrets(), email, audit,
-            orgOptions, Build.Opt(inv), Build.Opt(new AuthResetOptions()), clock, NullLogger<InvitationService>.Instance);
+            orgOptions, Build.Opt(inv), Build.Opt(new AuthResetOptions()), clock, NullLogger<InvitationService>.Instance, gate);
         var org = (await new OrganizationService(db, orgOptions, clock).CreateAsync("Acme")).Id!.Value;
         return new Fx { Db = db, Svc = svc, Email = email, Clock = clock, Org = org, Audit = audit };
+    }
+
+    [Test]
+    public async Task Accept_HostRefuses_ShowsItsMessage_WritesNothing_AndTheInvitationStaysOpen()
+    {
+        var gate = new Gate(_ => InvitationAcceptDecision.Refuse("No free seat."));
+        var f = await New(gate: gate);
+        await f.Svc.InviteAsync(f.Org, "pat@example.com", "Student");
+        var token = f.Email.LastToken();
+
+        var refused = await f.Svc.AcceptAsync(token, null, "A-Very-Long-Passphrase-1", "ip", "ua");
+        Assert.That(refused, Is.EqualTo(new AcceptInviteResult(false, "No free seat.") { RefusedByHost = true }));
+        Assert.That(gate.Asked, Is.EqualTo(new[] { new InvitationAcceptRequest(f.Org, "Student", null) }));
+        Assert.That(f.Db.AuthUsers, Is.Empty);
+        Assert.That(f.Db.AuthMemberships, Is.Empty);
+        Assert.That(f.Db.AuthInvitations.Single().ConsumedUtc, Is.Null);
+        Assert.That(f.Audit.Entries.Single().Reason, Is.EqualTo(AuthReasonCode.PolicyRejected));
+
+        gate.Answer = _ => InvitationAcceptDecision.Allow;
+        Assert.That((await f.Svc.AcceptAsync(token, null, "A-Very-Long-Passphrase-1", "ip", "ua")).Ok, Is.True, "the same link works once a seat is free");
+    }
+
+    [Test]
+    public async Task AcceptExisting_HostRefuses_LeavesTheAccountAndInvitationAsTheyWere()
+    {
+        var gate = new Gate(_ => InvitationAcceptDecision.Refuse("No free seat."));
+        var f = await New(gate: gate);
+        var sam = new AuthUser { UserName = "sam", NormalizedUserName = "SAM", Email = "sam@example.com", NormalizedEmail = "SAM@EXAMPLE.COM", PasswordHash = "x", CreatedUtc = DateTime.UtcNow };
+        f.Db.AuthUsers.Add(sam);
+        await f.Db.SaveChangesAsync();
+        await f.Svc.InviteAsync(f.Org, "sam@example.com", "Admin");
+        var token = f.Email.LastToken();
+        var stamp = sam.SecurityStamp;
+
+        var refused = await f.Svc.AcceptExistingAsync(token, sam.Id, "ip", "ua");
+        Assert.That(refused, Is.EqualTo(new AcceptInviteResult(false, "No free seat.") { RefusedByHost = true }));
+        Assert.That(gate.Asked, Is.EqualTo(new[] { new InvitationAcceptRequest(f.Org, "Admin", sam.Id) }));
+        Assert.That(f.Db.AuthMemberships, Is.Empty);
+        Assert.That(f.Db.AuthInvitations.Single().ConsumedUtc, Is.Null);
+        Assert.That(sam, Has.Property("SecurityStamp").EqualTo(stamp).And.Property("MustEnrollMfa").False);
+
+        gate.Answer = _ => InvitationAcceptDecision.Allow;
+        Assert.That((await f.Svc.AcceptExistingAsync(token, sam.Id, "ip", "ua")).Ok, Is.True);
+    }
+
+    [Test]
+    public async Task Accept_GateThrowsOrGivesNoMessage_RefusesWithTheGenericMessage()
+    {
+        var gate = new Gate(_ => throw new InvalidOperationException("billing is down"));
+        var f = await New(gate: gate);
+        await f.Svc.InviteAsync(f.Org, "pat@example.com", "Student");
+        var token = f.Email.LastToken();
+
+        Assert.That(await f.Svc.AcceptAsync(token, null, "A-Very-Long-Passphrase-1", "ip", "ua"), Is.EqualTo(AcceptInviteResult.Fail()));
+        gate.Answer = _ => InvitationAcceptDecision.Refuse(" ");
+        Assert.That(await f.Svc.AcceptAsync(token, null, "A-Very-Long-Passphrase-1", "ip", "ua"), Is.EqualTo(AcceptInviteResult.Fail()));
+        Assert.That(f.Db.AuthUsers, Is.Empty);
+        Assert.That(f.Db.AuthInvitations.Single().ConsumedUtc, Is.Null);
+    }
+
+    [Test]
+    public async Task Accept_InvalidLinkOrWrongAccount_NeverAsksTheHost()
+    {
+        var gate = new Gate(_ => InvitationAcceptDecision.Refuse("No free seat."));
+        var f = await New(gate: gate);
+        var eve = new AuthUser { UserName = "eve", NormalizedUserName = "EVE", Email = "eve@example.com", NormalizedEmail = "EVE@EXAMPLE.COM", PasswordHash = "x", CreatedUtc = DateTime.UtcNow };
+        f.Db.AuthUsers.Add(eve);
+        await f.Db.SaveChangesAsync();
+        await f.Svc.InviteAsync(f.Org, "pat@example.com", "Student");
+
+        Assert.That(await f.Svc.AcceptAsync("not-a-token", null, "A-Very-Long-Passphrase-1", "ip", "ua"), Is.EqualTo(AcceptInviteResult.Fail()));
+        Assert.That(await f.Svc.AcceptExistingAsync("not-a-token", eve.Id, "ip", "ua"), Is.EqualTo(AcceptInviteResult.Fail()));
+        Assert.That(await f.Svc.AcceptExistingAsync(f.Email.LastToken(), eve.Id, "ip", "ua"), Is.EqualTo(AcceptInviteResult.Fail()));
+        Assert.That(gate.Asked, Is.Empty);
     }
 
     [Test]

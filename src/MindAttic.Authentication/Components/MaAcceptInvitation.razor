@@ -1,16 +1,26 @@
 @namespace MindAttic.Authentication.Components
 @using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.DataProtection
+@using Microsoft.AspNetCore.WebUtilities
+@using MindAttic.Authentication.Internal
 @using MindAttic.Authentication.Services
 @inject IInvitationService Invitations
 @inject AuthenticationStateProvider AuthState
+@inject NavigationManager Nav
+@inject IDataProtectionProvider DataProtection
 
 @* Accepts an organization invitation from its emailed token (opt-in organizations, M.AUTH-T35). Static-SSR forms that post to
    /_ma-auth/invite/accept (a new account: the invitee sets a password) or /_ma-auth/invite/accept-existing (an existing account
    signed in with the invited address). No auto-login: the invitee signs in fresh, which also leads into MFA enrollment when the
-   role requires it. An unknown, used, revoked or expired link all look the same. *@
+   role requires it. An unknown, used, revoked or expired link all look the same. When the host refused the acceptance
+   (IInvitationAcceptGate, M.AUTH-T38) the endpoint sends its message back encrypted in the query, shown only while the link is live. *@
 <div class="ma-auth ma-auth-invite">
-    @if (_error)
+    @if (_refusal is not null)
+    {
+        <p class="ma-auth-error" role="alert">@_refusal</p>
+    }
+    else if (_error)
     {
         <p class="ma-auth-error" role="alert">This invitation is invalid or has expired, or the details were rejected.</p>
     }
@@ -70,6 +80,7 @@
     private InvitationPreview? _preview;
     private bool _signedIn;
     private bool _error;
+    private string? _refusal;
 
     private string SignInHref => $"/login?returnUrl={Uri.EscapeDataString($"{AcceptPath}?token={Uri.EscapeDataString(Token ?? "")}")}";
 
@@ -77,6 +88,13 @@
     {
         _error = Error;
         _preview = string.IsNullOrWhiteSpace(Token) ? null : await Invitations.PreviewAsync(Token);
+        _refusal = _preview is null ? null : ReadRefusal();
         _signedIn = (await AuthState.GetAuthenticationStateAsync()).User.Identity?.IsAuthenticated == true;
     }
+
+    // Read from the URL here, so a host's existing accept page shows the message without passing a new parameter.
+    private string? ReadRefusal() =>
+        QueryHelpers.ParseQuery(new Uri(Nav.Uri).Query).TryGetValue(InvitationRefusal.QueryKey, out var value)
+            ? InvitationRefusal.Read(DataProtection, Token!, value.ToString())
+            : null;
 }
