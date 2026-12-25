@@ -33,7 +33,9 @@ public sealed class AuthEndpointsTests
     private const string TokenPage = "/account/test-antiforgery";
     private static readonly Guid UserId = new("6f0a3c52-6f0e-4b1c-9a55-0d8c1d1f2a01");
 
-    /// <summary>Stands in for a service: records every call and answers with the test's own function.</summary>
+    private const string NotExpected = " was called without an answer set up.";
+
+    /// <summary>Stands in for a service: records every call and answers with the test's own function, or throws if there is none.</summary>
     public class Stub<T> : DispatchProxy where T : class
     {
         private Func<object?[], object> _answer = null!;
@@ -43,7 +45,7 @@ public sealed class AuthEndpointsTests
         {
             var service = Create<T, Stub<T>>();
             var stub = (Stub<T>)(object)service;
-            stub._answer = answer ?? (_ => throw new InvalidOperationException($"{typeof(T).Name} must not be called here."));
+            stub._answer = answer ?? (_ => throw new InvalidOperationException(typeof(T).Name + NotExpected));
             return (service, stub.Calls);
         }
 
@@ -151,18 +153,31 @@ public sealed class AuthEndpointsTests
 
         // A forged form on another site: the browser may send every cookie, but the attacker can't read the field.
         var session = host.SignedInCookie();
-        var (antiforgeryCookie, _) = await AntiforgeryAsync(host, session);
-        foreach (var (method, path) in targets)
+        var (antiforgeryCookie, field) = await AntiforgeryAsync(host, session);
+        var form = new Dictionary<string, string>
         {
-            var request = new HttpRequestMessage(new HttpMethod(method), path)
-            {
-                Content = new FormUrlEncodedContent(new Dictionary<string, string> { ["userName"] = "alice", ["token"] = "made-up" }),
-            };
+            ["userName"] = "alice", ["userNameOrEmail"] = "alice", ["password"] = "Made-Up-Passphrase-1", ["code"] = "123456",
+            ["currentPassword"] = "Made-Up-Passphrase-1", ["newPassword"] = "Made-Up-Passphrase-2", ["token"] = "made-up", ["returnUrl"] = "/",
+        };
+        async Task<HttpStatusCode> SendAsync(string method, string path)
+        {
+            var request = new HttpRequestMessage(new HttpMethod(method), path) { Content = new FormUrlEncodedContent(form) };
             request.Headers.Add("Cookie", $"{session}; {antiforgeryCookie}");
             using var response = await host.Client.SendAsync(request);
-            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), $"{method} {path}");
+            return response.StatusCode;
         }
+
+        foreach (var (method, path) in targets)
+            Assert.That(await SendAsync(method, path), Is.EqualTo(HttpStatusCode.BadRequest), $"{method} {path}");
         Assert.That(auth.Calls.Concat(change.Calls).Concat(reset.Calls).Concat(invite.Calls).Concat(external.Calls), Is.Empty);
+
+        // The same requests with the field get past the check, so the missing field is what was refused above.
+        form["__RequestVerificationToken"] = field;
+        foreach (var (method, path) in targets)
+        {
+            try { Assert.That(await SendAsync(method, path), Is.Not.EqualTo(HttpStatusCode.BadRequest), $"{method} {path} with a token"); }
+            catch (InvalidOperationException e) when (e.Message.EndsWith(NotExpected)) { }   // it reached its service: past the check
+        }
     }
 
     // ---- login ----------------------------------------------------------------------------------------------
